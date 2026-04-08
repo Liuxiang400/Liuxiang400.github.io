@@ -1,0 +1,28 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+---
+
+<!doctype html>
+<html lang="zh">
+	<head>
+		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<h1> Welcome to my blog-site . </h1>
+			<p>
+				这是一个使用 Astro 构建的博客网站，旨在分享我的技术文章和个人见解。通过这个平台，我希望能够与更多的开发者交流和学习，共同成长。
+				如果你对互联网开发技术、LLM、Kernel生成，或其它相关话题感兴趣，欢迎浏览我的博客，留下你的评论和建议！谢谢你的支持！
+				<br />
+				<br />
+				This is a blog site built with Astro, aimed at sharing my technical articles and personal insights. Through this platform, I hope to communicate and learn with more developers and grow together.
+				If you are interested in internet development technologies, LLM, Kernel generation, or other related topics, please feel free to browse my blog and leave your comments and suggestions! Thank you for your support!
+			</p>
+		</main>
+		<Footer />
+	</body>
+</html>

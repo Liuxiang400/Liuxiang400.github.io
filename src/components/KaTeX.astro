@@ -1,0 +1,71 @@
+---
+interface Props {
+	expression: string;
+	display?: boolean; // true for block mode, false for inline mode
+}
+
+const { expression, display = false } = Astro.props;
+---
+
+<span class={`katex-container ${display ? 'katex-display' : 'katex-inline'}`} data-expression={expression}></span>
+
+<style>
+	.katex-container {
+		min-width: 2em;
+		display: inline;
+	}
+
+	.katex-display {
+		display: block;
+		margin: 1em 0;
+		text-align: center;
+		min-width: 20em;
+	}
+
+	.katex-inline {
+		display: inline;
+	}
+</style>
+
+<script define:vars={{ katexCss: 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css' }}>
+	// Load KaTeX CSS
+	if (!document.querySelector(`link[href="${katexCss}"]`)) {
+		const link = document.createElement('link');
+		link.rel = 'stylesheet';
+		link.href = katexCss;
+		document.head.appendChild(link);
+	}
+</script>
+
+<script>
+	import katex from 'katex';
+
+	// Process all katex containers on the page
+	function renderMath() {
+		const containers = document.querySelectorAll('.katex-container');
+		containers.forEach((container) => {
+			const expression = container.getAttribute('data-expression');
+			if (!expression) return;
+
+			const displayMode = container.classList.contains('katex-display');
+
+			try {
+				katex.render(expression, container, {
+					displayMode: displayMode,
+					throwOnError: false,
+					strict: false,
+					output: 'html',
+				});
+			} catch (error) {
+				console.error('KaTeX render error:', error);
+				container.textContent = expression;
+			}
+		});
+	}
+
+	// Render on page load
+	renderMath();
+
+	// Re-render on page navigation (for SPA-like behavior)
+	document.addEventListener('astro:page-load', renderMath);
+</script>
