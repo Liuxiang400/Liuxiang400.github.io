@@ -1,3 +1,11 @@
+---
+title: 'Mini SGLang 代码阅读笔记（一）'
+description: 'A introduction to mini sglang'
+pubDate: 'April 10 2026'
+heroImage: '../../assets/blog-placeholder-2.jpg'
+---
+
+
 # Mini SGLang 代码阅读笔记（一）
 
 > **写在前面**：笔者将尝试阅读 mini sglang 代码，理解推理服务的设计，同时记录下个人的理解。
