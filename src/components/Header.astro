@@ -1,6 +1,7 @@
 ---
 import { SITE_TITLE } from '../consts';
 import HeaderLink from './HeaderLink.astro';
+import SearchBar from './SearchBar.astro';
 ---
 
 <header>
@@ -10,7 +11,8 @@ import HeaderLink from './HeaderLink.astro';
 			<HeaderLink href="/">Home</HeaderLink>
 			<HeaderLink href="/blog">Blog</HeaderLink>
 			<HeaderLink href="/about">About</HeaderLink>
-		</div>	
+		</div>
+		<SearchBar />
 		<div class="social-links">
 			<a href="https://github.com/Liuxiang400" target="_blank">
 				<span class="sr-only">Go to my GitHub repo</span>
@@ -59,8 +61,55 @@ import HeaderLink from './HeaderLink.astro';
 	.social-links a {
 		display: flex;
 	}
+	.search-container {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	#search-input {
+		padding: 0.5rem 0.75rem;
+		border: 1px solid rgb(var(--gray));
+		border-radius: 6px;
+		font-size: 0.9rem;
+		min-width: 200px;
+		transition: all 0.2s ease;
+		font-family: inherit;
+	}
+
+	#search-input:focus {
+		outline: none;
+		border-color: var(--accent);
+		box-shadow: 0 0 0 3px rgba(35, 55, 255, 0.1);
+	}
+
+	#search-button {
+		padding: 0.5rem;
+		background: var(--accent);
+		border: none;
+		border-radius: 6px;
+		cursor: pointer;
+		color: white;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		transition: background 0.2s ease;
+	}
+
+	#search-button:hover {
+		background: var(--accent-dark);
+	}
+
+	#search-button svg {
+		width: 20px;
+		height: 20px;
+	}
+
 	@media (max-width: 720px) {
 		.social-links {
+			display: none;
+		}
+		.search-widget {
 			display: none;
 		}
 	}

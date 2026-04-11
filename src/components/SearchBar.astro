@@ -1,0 +1,461 @@
+---
+// 获取所有博客文章，包括完整内容
+import { getCollection } from 'astro:content';
+
+const allPosts = await getCollection('blog');
+
+// 添加关键词映射
+const keywordMap: Record<string, string[]> = {
+  'mini': ['sglang'],
+  'sglang': ['mini'],
+  'csapp': ['computer'],
+  'chapter': ['章'],
+  'note': ['笔记']
+};
+---
+
+<div class="search-widget">
+  <div class="search-input-wrapper">
+    <input
+      type="search"
+      id="search-input"
+      placeholder="Search posts..."
+      aria-label="Search blog posts"
+      autocomplete="off"
+    />
+    <button id="search-button" aria-label="Submit search">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <path d="m21 21-4.35-4.35"/>
+      </svg>
+    </button>
+  </div>
+  <div id="search-results" class="search-results hidden">
+    <div class="results-header">
+      <span id="results-count"></span>
+      <button id="clear-search" class="clear-btn">Clear</button>
+    </div>
+    <div id="results-list" class="results-list"></div>
+  </div>
+</div>
+
+<script define:vars={{ allPosts, keywordMap }}>
+  console.log('Search script loaded');
+  console.log('Posts data:', allPosts);
+
+  const searchInput = document.getElementById('search-input');
+  const searchButton = document.getElementById('search-button');
+  const searchResults = document.getElementById('search-results');
+  const resultsList = document.getElementById('results-list');
+  const resultsCount = document.getElementById('results-count');
+  const clearButton = document.getElementById('clear-search');
+
+  if (!searchInput || !searchButton || !searchResults || !resultsList || !resultsCount || !clearButton) {
+    console.error('Search elements not found!');
+    return;
+  }
+
+  // 准备搜索数据 - 包含文章内容
+  const postsData = allPosts.map(post => {
+    console.log('Processing post:', post.slug);
+
+    // 从原始内容中提取纯文本
+    const rawBody = post.body || '';
+
+    // 移除HTML标签和代码块，只保留纯文本内容
+    const plainText = rawBody
+      .replace(/<[^>]*>/g, '') // 移除HTML标签
+      .replace(/```[\s\S]*?```/g, '') // 移除代码块
+      .replace(/`[^`]+`/g, '') // 移除行内代码
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // 移除markdown链接
+      .replace(/\*/g, '') // 移除markdown加粗
+      .replace(/\n/g, ' ') // 换行替换为空格
+      .replace(/\s+/g, ' ') // 多个空格压缩为一个
+      .trim();
+
+    const postData = {
+      slug: post.slug,
+      title: post.data.title,
+      description: post.data.description,
+      content: plainText.toLowerCase(),
+      rawContent: plainText,
+      pubDate: post.data.pubDate,
+      url: `/blog/${post.slug}/`
+    };
+
+    console.log('Post data prepared:', postData.title, 'Content length:', postData.content.length);
+    return postData;
+  });
+
+  console.log('Total posts prepared:', postsData.length);
+
+  function expandSearchTerms(searchTerm) {
+    const terms = [searchTerm.toLowerCase()];
+
+    // 添加相关关键词
+    for (const [key, synonyms] of Object.entries(keywordMap)) {
+      if (searchTerm.toLowerCase().includes(key)) {
+        terms.push(...synonyms);
+      }
+    }
+
+    return [...new Set(terms)]; // 去重
+  }
+
+  function searchPosts(query) {
+    const searchTerm = query.toLowerCase().trim();
+    console.log('Searching for:', searchTerm);
+
+    if (searchTerm === '') {
+      hideResults();
+      return;
+    }
+
+    // 扩展搜索词
+    const searchTerms = expandSearchTerms(searchTerm);
+    console.log('Expanded search terms:', searchTerms);
+
+    const results = postsData.filter(post => {
+      // 搜索标题
+      const titleMatch = searchTerms.some(term =>
+        post.title.toLowerCase().includes(term)
+      );
+
+      // 搜索描述
+      const descMatch = searchTerms.some(term =>
+        post.description.toLowerCase().includes(term)
+      );
+
+      // 搜索文章内容
+      const contentMatch = searchTerms.some(term =>
+        post.content.includes(term)
+      );
+
+      const matches = titleMatch || descMatch || contentMatch;
+      if (matches) {
+        console.log('Match found:', post.title);
+      }
+      return matches;
+    });
+
+    console.log('Results found:', results.length);
+    displayResults(results, searchTerm);
+  }
+
+  function displayResults(results, searchTerm) {
+    resultsList.innerHTML = '';
+
+    if (results.length === 0) {
+      resultsCount.textContent = `No results found for "${searchTerm}"`;
+      resultsList.innerHTML = `
+        <div class="no-results">
+          <p>No posts found matching your search.</p>
+          <p class="search-tips">💡 Try keywords like: mini, sglang, csapp, chapter, note</p>
+        </div>
+      `;
+    } else {
+      resultsCount.textContent = `Found ${results.length} ${results.length === 1 ? 'result' : 'results'} for "${searchTerm}"`;
+
+      results.forEach(post => {
+        const resultCard = document.createElement('div');
+        resultCard.className = 'result-card';
+
+        // 获取匹配内容的片段
+        const snippet = getContentSnippet(post.rawContent, searchTerm);
+
+        resultCard.innerHTML = `
+          <h3><a href="${post.url}">${highlightText(post.title, searchTerm)}</a></h3>
+          <p class="result-description">${highlightText(snippet, searchTerm)}</p>
+        `;
+        resultsList.appendChild(resultCard);
+      });
+    }
+
+    searchResults.classList.remove('hidden');
+  }
+
+  function getContentSnippet(content, searchTerm, maxLength = 150) {
+    const lowerContent = content.toLowerCase();
+    const lowerTerm = searchTerm.toLowerCase();
+    const index = lowerContent.indexOf(lowerTerm);
+
+    if (index === -1) {
+      return content.substring(0, maxLength) + '...';
+    }
+
+    const start = Math.max(0, index - 50);
+    const end = Math.min(content.length, index + searchTerm.length + 50);
+
+    let snippet = content.substring(start, end);
+    if (start > 0) snippet = '...' + snippet;
+    if (end < content.length) snippet = snippet + '...';
+
+    return snippet;
+  }
+
+  function highlightText(text, searchTerm) {
+    const terms = expandSearchTerms(searchTerm);
+    let highlightedText = text;
+
+    for (const term of terms) {
+      const regex = new RegExp(`(${escapeRegex(term)})`, 'gi');
+      highlightedText = highlightedText.replace(regex, '<mark>$1</mark>');
+    }
+
+    return highlightedText;
+  }
+
+  function escapeRegex(string) {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function hideResults() {
+    searchResults.classList.add('hidden');
+  }
+
+  // Event listeners
+  let debounceTimer;
+
+  searchInput.addEventListener('input', () => {
+    console.log('Input event triggered, value:', searchInput.value);
+    clearTimeout(debounceTimer);
+    debounceTimer = window.setTimeout(() => {
+      searchPosts(searchInput.value);
+    }, 300);
+  });
+
+  searchButton.addEventListener('click', () => {
+    console.log('Search button clicked');
+    searchPosts(searchInput.value);
+  });
+
+  searchInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      searchPosts(searchInput.value);
+    }
+  });
+
+  clearButton.addEventListener('click', () => {
+    searchInput.value = '';
+    hideResults();
+    searchInput.focus();
+  });
+
+  // Close results when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!e.target || !searchResults.contains(e.target) && e.target !== searchInput && e.target !== searchButton) {
+      hideResults();
+    }
+  });
+
+  // Keyboard navigation
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      hideResults();
+    }
+  });
+</script>
+
+<style>
+  .search-widget {
+    position: relative;
+    width: auto;
+    min-width: 150px;
+  }
+
+  .search-input-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  #search-input {
+    flex: 1;
+    min-width: 120px;
+    max-width: 200px;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid rgb(var(--gray));
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    transition: all 0.2s ease;
+    background: white;
+  }
+
+  #search-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(35, 55, 255, 0.1);
+    max-width: 250px;
+  }
+
+  #search-input::placeholder {
+    font-size: 0.8rem;
+    color: rgb(var(--gray));
+  }
+
+  #search-button {
+    padding: 0.4rem 0.5rem;
+    background: var(--accent);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+
+  #search-button:hover {
+    background: var(--accent-dark);
+  }
+
+  #search-button svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .search-results {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    right: 0;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(var(--gray), 15%);
+    border: 1px solid rgb(var(--gray-light));
+    max-height: 400px;
+    overflow-y: auto;
+    z-index: 1000;
+    min-width: 280px;
+  }
+
+  .search-results.hidden {
+    display: none;
+  }
+
+  .results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem;
+    border-bottom: 1px solid rgb(var(--gray-light));
+    background: rgb(var(--gray-light));
+    border-radius: 8px 8px 0 0;
+  }
+
+  #results-count {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: rgb(var(--gray-dark));
+  }
+
+  .clear-btn {
+    padding: 0.3rem 0.6rem;
+    background: transparent;
+    border: 1px solid rgb(var(--gray));
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    transition: all 0.2s ease;
+    color: rgb(var(--gray-dark));
+  }
+
+  .clear-btn:hover {
+    background: white;
+    border-color: var(--accent);
+  }
+
+  .results-list {
+    padding: 0.5rem;
+  }
+
+  .result-card {
+    padding: 0.75rem;
+    border-radius: 6px;
+    margin-bottom: 0.25rem;
+    transition: background 0.2s ease;
+  }
+
+  .result-card:hover {
+    background: rgb(var(--gray-light));
+  }
+
+  .result-card:last-child {
+    margin-bottom: 0;
+  }
+
+  .result-card h3 {
+    margin: 0 0 0.35rem 0;
+    font-size: 0.95rem;
+  }
+
+  .result-card h3 a {
+    color: rgb(var(--black));
+    text-decoration: none;
+  }
+
+  .result-card h3 a:hover {
+    color: var(--accent);
+  }
+
+  .result-description {
+    margin: 0;
+    font-size: 0.8rem;
+    color: rgb(var(--gray));
+    line-height: 1.4;
+  }
+
+  .result-description mark,
+  .result-card h3 a mark {
+    background: rgba(35, 55, 255, 0.2);
+    color: inherit;
+    padding: 0.1em 0.2em;
+    border-radius: 2px;
+  }
+
+  .no-results {
+    padding: 1.5rem;
+    text-align: center;
+    color: rgb(var(--gray));
+  }
+
+  .no-results p {
+    margin: 0.5rem 0;
+    font-size: 0.85rem;
+  }
+
+  .search-tips {
+    font-size: 0.75rem !important;
+    color: rgb(var(--gray));
+    opacity: 0.8;
+    margin-top: 0.75rem !important;
+  }
+
+  @media (max-width: 720px) {
+    .search-widget {
+      min-width: 120px;
+    }
+
+    #search-input {
+      min-width: 100px;
+      max-width: 150px;
+      font-size: 0.8rem;
+    }
+
+    #search-input:focus {
+      max-width: 180px;
+    }
+
+    .search-results {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: calc(100% - 2rem);
+      max-height: 60vh;
+      min-width: auto;
+    }
+  }
+</style>
