@@ -9,23 +9,6 @@ const { expression, display = false } = Astro.props;
 
 <span class={`katex-container ${display ? 'katex-display' : 'katex-inline'}`} data-expression={expression}></span>
 
-<style>
-	.katex-container {
-		min-width: 2em;
-		display: inline;
-	}
-
-	.katex-display {
-		display: block;
-		margin: 1em 0;
-		text-align: center;
-		min-width: 20em;
-	}
-
-	.katex-inline {
-		display: inline;
-	}
-</style>
 
 <script define:vars={{ katexCss: 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css' }}>
 	// Load KaTeX CSS

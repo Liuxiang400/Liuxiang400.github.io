@@ -1,0 +1,133 @@
+/* Page and layout-specific styles. */
+.home-page .recent-posts { margin-top: 4rem; }
+
+.home-page .recent-posts h2 {
+	margin-bottom: 2rem;
+	color: rgb(var(--black));
+}
+
+.home-page .posts-slider {
+	display: grid;
+	gap: 1.5rem;
+}
+
+.home-page .post-card {
+	padding: 1.5rem;
+	background: #fff;
+	border: 1px solid rgb(var(--gray-light));
+	border-radius: 12px;
+	box-shadow: 0 2px 8px rgba(var(--gray), 10%);
+	transition: all 0.3s ease;
+}
+
+.home-page .post-card:hover {
+	transform: translateY(-2px);
+	box-shadow: var(--box-shadow);
+}
+
+.home-page .post-card h3 {
+	margin-bottom: 0.75rem;
+	font-size: 1.3rem;
+}
+
+.home-page .post-card h3 a {
+	color: rgb(var(--black));
+	text-decoration: none;
+	transition: color 0.2s ease;
+}
+
+.home-page .post-card h3 a:hover { color: var(--accent); }
+
+.home-page .post-description {
+	margin-bottom: 1rem;
+	line-height: 1.6;
+	color: rgb(var(--gray));
+}
+
+.home-page .post-meta {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.85rem;
+	color: rgb(var(--gray));
+}
+
+.home-page .updated-date { opacity: 0.8; }
+
+.home-page .view-all {
+	margin-top: 2rem;
+	text-align: center;
+}
+
+.home-page .btn-view-all {
+	display: inline-block;
+	padding: 0.75rem 1.5rem;
+	color: #fff;
+	font-weight: 600;
+	text-decoration: none;
+	background: var(--accent);
+	border-radius: 8px;
+	transition: all 0.2s ease;
+}
+
+.home-page .btn-view-all:hover {
+	color: #fff;
+	background: var(--accent-dark);
+	transform: translateY(-1px);
+}
+
+.blog-post {
+	width: calc(100% - 2em);
+	max-width: 100%;
+	margin: 0;
+}
+
+.blog-post__hero {
+	width: 100%;
+}
+
+.blog-post__hero img {
+	display: block;
+	margin: 0 auto;
+	border-radius: 12px;
+	box-shadow: var(--box-shadow);
+}
+
+.blog-post__content {
+	width: 720px;
+	max-width: calc(100% - 2em);
+	padding: 1em;
+	margin: auto;
+	color: rgb(var(--gray-dark));
+}
+
+.blog-post__title {
+	padding: 1em 0;
+	margin-bottom: 1em;
+	text-align: center;
+	line-height: 1;
+}
+
+.blog-post__title h1 { margin: 0 0 0.5em; }
+
+.blog-post__date {
+	margin-bottom: 0.5em;
+	color: rgb(var(--gray));
+}
+
+.blog-post__updated { font-style: italic; }
+
+.blog-post .katex-display {
+	margin: 1.5em 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+
+.blog-post .katex-display > .katex { text-align: center; }
+.blog-post .katex { font-size: 1.1em; }
+
+@media (max-width: 720px) {
+	.home-page .recent-posts { margin-top: 2rem; }
+	.home-page .post-card { padding: 1.25rem; }
+
+}

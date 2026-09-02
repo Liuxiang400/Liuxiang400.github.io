@@ -20,24 +20,15 @@ const recentPosts = allPosts.slice(0, 5);
 	</head>
 	<body>
 		<Header />
-		<main>
-			<h1> Welcome to my blog-site . </h1>
-			<p>
-				这是一个使用 Astro 构建的博客网站，旨在分享我的技术文章和个人见解。通过这个平台，我希望能够与更多的开发者交流和学习，共同成长。
-				如果你对互联网开发技术、LLM、Kernel生成，或其它相关话题感兴趣，欢迎浏览我的博客，留下你的评论和建议！谢谢你的支持！
-				<br />
-				<br />
-				This is a blog site built with Astro, aimed at sharing my technical articles and personal insights. Through this platform, I hope to communicate and learn with more developers and grow together.
-				If you are interested in internet development technologies, LLM, Kernel generation, or other related topics, please feel free to browse my blog and leave your comments and suggestions! Thank you for your support!
-			</p>
-
+		<main class="home-page">
+			<h1> Welcome to liuxiang's blog-site . </h1>
 			<section class="recent-posts">
 				<h2>Recent Posts</h2>
 				<div class="posts-slider">
 					{recentPosts.map((post) => (
 						<article class="post-card">
 							<h3>
-								<a href={`/blog/${post.slug}/`}>
+								<a href={`/blog/${post.id}/`}>
 									{post.data.title}
 								</a>
 							</h3>
@@ -63,97 +54,3 @@ const recentPosts = allPosts.slice(0, 5);
 		<Footer />
 	</body>
 </html>
-
-<style>
-	.recent-posts {
-		margin-top: 4rem;
-	}
-
-	.recent-posts h2 {
-		margin-bottom: 2rem;
-		color: rgb(var(--black));
-	}
-
-	.posts-slider {
-		display: grid;
-		gap: 1.5rem;
-	}
-
-	.post-card {
-		padding: 1.5rem;
-		background: white;
-		border-radius: 12px;
-		box-shadow: 0 2px 8px rgba(var(--gray), 10%);
-		transition: all 0.3s ease;
-		border: 1px solid rgb(var(--gray-light));
-	}
-
-	.post-card:hover {
-		transform: translateY(-2px);
-		box-shadow: var(--box-shadow);
-	}
-
-	.post-card h3 {
-		margin-bottom: 0.75rem;
-		font-size: 1.3rem;
-	}
-
-	.post-card h3 a {
-		color: rgb(var(--black));
-		text-decoration: none;
-		transition: color 0.2s ease;
-	}
-
-	.post-card h3 a:hover {
-		color: var(--accent);
-	}
-
-	.post-description {
-		color: rgb(var(--gray));
-		line-height: 1.6;
-		margin-bottom: 1rem;
-	}
-
-	.post-meta {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.85rem;
-		color: rgb(var(--gray));
-	}
-
-	.updated-date {
-		opacity: 0.8;
-	}
-
-	.view-all {
-		margin-top: 2rem;
-		text-align: center;
-	}
-
-	.btn-view-all {
-		display: inline-block;
-		padding: 0.75rem 1.5rem;
-		background: var(--accent);
-		color: white;
-		text-decoration: none;
-		border-radius: 8px;
-		font-weight: 600;
-		transition: all 0.2s ease;
-	}
-
-	.btn-view-all:hover {
-		background: var(--accent-dark);
-		transform: translateY(-1px);
-	}
-
-	@media (max-width: 720px) {
-		.recent-posts {
-			margin-top: 2rem;
-		}
-
-		.post-card {
-			padding: 1.25rem;
-		}
-	}
-</style>

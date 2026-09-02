@@ -25,4 +25,6 @@ pnpm-debug.log*
 
 # AI product
 .claude/
+.codex/*
+!.codex/config.toml
 CLAUDE.md

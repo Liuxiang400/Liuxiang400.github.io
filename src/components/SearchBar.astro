@@ -40,6 +40,7 @@ const keywordMap: Record<string, string[]> = {
 </div>
 
 <script define:vars={{ allPosts, keywordMap }}>
+  (() => {
   console.log('Search script loaded');
   console.log('Posts data:', allPosts);
 
@@ -57,7 +58,7 @@ const keywordMap: Record<string, string[]> = {
 
   // 准备搜索数据 - 包含文章内容
   const postsData = allPosts.map(post => {
-    console.log('Processing post:', post.slug);
+    console.log('Processing post:', post.id);
 
     // 从原始内容中提取纯文本
     const rawBody = post.body || '';
@@ -74,13 +75,13 @@ const keywordMap: Record<string, string[]> = {
       .trim();
 
     const postData = {
-      slug: post.slug,
+      id: post.id,
       title: post.data.title,
       description: post.data.description,
       content: plainText.toLowerCase(),
       rawContent: plainText,
       pubDate: post.data.pubDate,
-      url: `/blog/${post.slug}/`
+      url: `/blog/${post.id}/`
     };
 
     console.log('Post data prepared:', postData.title, 'Content length:', postData.content.length);
@@ -254,208 +255,5 @@ const keywordMap: Record<string, string[]> = {
       hideResults();
     }
   });
+  })();
 </script>
-
-<style>
-  .search-widget {
-    position: relative;
-    width: auto;
-    min-width: 150px;
-  }
-
-  .search-input-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-  }
-
-  #search-input {
-    flex: 1;
-    min-width: 120px;
-    max-width: 200px;
-    padding: 0.4rem 0.6rem;
-    border: 1px solid rgb(var(--gray));
-    border-radius: 6px;
-    font-size: 0.85rem;
-    font-family: inherit;
-    transition: all 0.2s ease;
-    background: white;
-  }
-
-  #search-input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(35, 55, 255, 0.1);
-    max-width: 250px;
-  }
-
-  #search-input::placeholder {
-    font-size: 0.8rem;
-    color: rgb(var(--gray));
-  }
-
-  #search-button {
-    padding: 0.4rem 0.5rem;
-    background: var(--accent);
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-  }
-
-  #search-button:hover {
-    background: var(--accent-dark);
-  }
-
-  #search-button svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  .search-results {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    left: 0;
-    right: 0;
-    background: white;
-    border-radius: 8px;
-    box-shadow: 0 4px 16px rgba(var(--gray), 15%);
-    border: 1px solid rgb(var(--gray-light));
-    max-height: 400px;
-    overflow-y: auto;
-    z-index: 1000;
-    min-width: 280px;
-  }
-
-  .search-results.hidden {
-    display: none;
-  }
-
-  .results-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.75rem;
-    border-bottom: 1px solid rgb(var(--gray-light));
-    background: rgb(var(--gray-light));
-    border-radius: 8px 8px 0 0;
-  }
-
-  #results-count {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: rgb(var(--gray-dark));
-  }
-
-  .clear-btn {
-    padding: 0.3rem 0.6rem;
-    background: transparent;
-    border: 1px solid rgb(var(--gray));
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 0.75rem;
-    transition: all 0.2s ease;
-    color: rgb(var(--gray-dark));
-  }
-
-  .clear-btn:hover {
-    background: white;
-    border-color: var(--accent);
-  }
-
-  .results-list {
-    padding: 0.5rem;
-  }
-
-  .result-card {
-    padding: 0.75rem;
-    border-radius: 6px;
-    margin-bottom: 0.25rem;
-    transition: background 0.2s ease;
-  }
-
-  .result-card:hover {
-    background: rgb(var(--gray-light));
-  }
-
-  .result-card:last-child {
-    margin-bottom: 0;
-  }
-
-  .result-card h3 {
-    margin: 0 0 0.35rem 0;
-    font-size: 0.95rem;
-  }
-
-  .result-card h3 a {
-    color: rgb(var(--black));
-    text-decoration: none;
-  }
-
-  .result-card h3 a:hover {
-    color: var(--accent);
-  }
-
-  .result-description {
-    margin: 0;
-    font-size: 0.8rem;
-    color: rgb(var(--gray));
-    line-height: 1.4;
-  }
-
-  .result-description mark,
-  .result-card h3 a mark {
-    background: rgba(35, 55, 255, 0.2);
-    color: inherit;
-    padding: 0.1em 0.2em;
-    border-radius: 2px;
-  }
-
-  .no-results {
-    padding: 1.5rem;
-    text-align: center;
-    color: rgb(var(--gray));
-  }
-
-  .no-results p {
-    margin: 0.5rem 0;
-    font-size: 0.85rem;
-  }
-
-  .search-tips {
-    font-size: 0.75rem !important;
-    color: rgb(var(--gray));
-    opacity: 0.8;
-    margin-top: 0.75rem !important;
-  }
-
-  @media (max-width: 720px) {
-    .search-widget {
-      min-width: 120px;
-    }
-
-    #search-input {
-      min-width: 100px;
-      max-width: 150px;
-      font-size: 0.8rem;
-    }
-
-    #search-input:focus {
-      max-width: 180px;
-    }
-
-    .search-results {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: calc(100% - 2rem);
-      max-height: 60vh;
-      min-width: auto;
-    }
-  }
-</style>
