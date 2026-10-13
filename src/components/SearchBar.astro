@@ -1,16 +1,16 @@
 ---
-// 获取所有博客文章，包括完整内容
+// Load every blog post, including its full body, for client-side search
 import { getCollection } from 'astro:content';
 
 const allPosts = await getCollection('blog');
 
-// 添加关键词映射
+// Query synonyms: searching a key also searches its values
 const keywordMap: Record<string, string[]> = {
   'mini': ['sglang'],
   'sglang': ['mini'],
   'csapp': ['computer'],
-  'chapter': ['章'],
-  'note': ['笔记']
+  'chapter': ['part'],
+  'note': ['walkthrough']
 };
 ---
 
@@ -56,22 +56,22 @@ const keywordMap: Record<string, string[]> = {
     return;
   }
 
-  // 准备搜索数据 - 包含文章内容
+  // Build the search index from the post bodies
   const postsData = allPosts.map(post => {
     console.log('Processing post:', post.id);
 
-    // 从原始内容中提取纯文本
+    // Strip markdown and HTML down to plain text
     const rawBody = post.body || '';
 
-    // 移除HTML标签和代码块，只保留纯文本内容
+    // Remove tags and code blocks so only prose is indexed
     const plainText = rawBody
-      .replace(/<[^>]*>/g, '') // 移除HTML标签
-      .replace(/```[\s\S]*?```/g, '') // 移除代码块
-      .replace(/`[^`]+`/g, '') // 移除行内代码
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // 移除markdown链接
-      .replace(/\*/g, '') // 移除markdown加粗
-      .replace(/\n/g, ' ') // 换行替换为空格
-      .replace(/\s+/g, ' ') // 多个空格压缩为一个
+      .replace(/<[^>]*>/g, '') // remove HTML tags
+      .replace(/```[\s\S]*?```/g, '') // remove code blocks
+      .replace(/`[^`]+`/g, '') // remove inline code
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // keep link text, drop the URL
+      .replace(/\*/g, '') // remove markdown bold markers
+      .replace(/\n/g, ' ') // newlines to spaces
+      .replace(/\s+/g, ' ') // collapse repeated whitespace
       .trim();
 
     const postData = {
@@ -93,14 +93,14 @@ const keywordMap: Record<string, string[]> = {
   function expandSearchTerms(searchTerm) {
     const terms = [searchTerm.toLowerCase()];
 
-    // 添加相关关键词
+    // Add every mapped synonym of the query
     for (const [key, synonyms] of Object.entries(keywordMap)) {
       if (searchTerm.toLowerCase().includes(key)) {
         terms.push(...synonyms);
       }
     }
 
-    return [...new Set(terms)]; // 去重
+    return [...new Set(terms)]; // dedupe
   }
 
   function searchPosts(query) {
@@ -112,22 +112,22 @@ const keywordMap: Record<string, string[]> = {
       return;
     }
 
-    // 扩展搜索词
+    // Widen the query with its synonyms
     const searchTerms = expandSearchTerms(searchTerm);
     console.log('Expanded search terms:', searchTerms);
 
     const results = postsData.filter(post => {
-      // 搜索标题
+      // Match the title
       const titleMatch = searchTerms.some(term =>
         post.title.toLowerCase().includes(term)
       );
 
-      // 搜索描述
+      // Match the description
       const descMatch = searchTerms.some(term =>
         post.description.toLowerCase().includes(term)
       );
 
-      // 搜索文章内容
+      // Match the body
       const contentMatch = searchTerms.some(term =>
         post.content.includes(term)
       );
@@ -161,7 +161,7 @@ const keywordMap: Record<string, string[]> = {
         const resultCard = document.createElement('div');
         resultCard.className = 'result-card';
 
-        // 获取匹配内容的片段
+        // Show a snippet around the first match
         const snippet = getContentSnippet(post.rawContent, searchTerm);
 
         resultCard.innerHTML = `

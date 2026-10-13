@@ -1,56 +1,91 @@
 ---
-import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
-import Header from '../components/Header.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import { getCollection } from 'astro:content';
+import CvHero from '../components/CvHero.astro';
 import FormattedDate from '../components/FormattedDate.astro';
+import ProjectList from '../components/ProjectList.astro';
+import PublicationList from '../components/PublicationList.astro';
+import Page from '../layouts/Page.astro';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { featuredProjects, featuredPublications, interests } from '../data/cv';
 
 const allPosts = (await getCollection('blog')).sort(
-	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
 
 const recentPosts = allPosts.slice(0, 5);
 ---
 
-<!doctype html>
-<html lang="zh">
-	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-	</head>
-	<body>
-		<Header />
-		<main class="home-page">
-			<h1> Welcome to liuxiang's blog-site . </h1>
-			<section class="recent-posts">
-				<h2>Recent Posts</h2>
-				<div class="posts-slider">
-					{recentPosts.map((post) => (
-						<article class="post-card">
-							<h3>
-								<a href={`/blog/${post.id}/`}>
-									{post.data.title}
-								</a>
-							</h3>
-							<p class="post-description">
-								{post.data.description}
-							</p>
-							<div class="post-meta">
-								<FormattedDate date={post.data.pubDate} />
-								{post.data.updatedDate && (
-									<span class="updated-date">
-										(Updated: <FormattedDate date={post.data.updatedDate} />)
-									</span>
-								)}
-							</div>
-						</article>
+<Page title={SITE_TITLE} description={SITE_DESCRIPTION} mainClass="page home-page">
+	<CvHero />
+
+	{
+		interests.length > 0 && (
+			<section class="cv-section">
+				<h2>Research Interests</h2>
+				<ul class="cv-interests">
+					{interests.map((interest) => (
+						<li>
+							<span class="cv-interests__title">{interest.title}</span>
+							<span class="cv-interests__description">{interest.description}</span>
+						</li>
 					))}
-				</div>
-				<div class="view-all">
-					<a href="/blog" class="btn-view-all">View All Posts →</a>
-				</div>
+				</ul>
 			</section>
-		</main>
-		<Footer />
-	</body>
-</html>
+		)
+	}
+
+	{
+		featuredPublications.length > 0 && (
+			<section class="cv-section">
+				<h2>Selected Publications</h2>
+				<PublicationList items={featuredPublications} />
+				<p class="cv-more">
+					<a href="/about#publications">View all publications →</a>
+				</p>
+			</section>
+		)
+	}
+
+	{
+		featuredProjects.length > 0 && (
+			<section class="cv-section">
+				<h2>Selected Projects</h2>
+				<ProjectList items={featuredProjects} />
+				<p class="cv-more">
+					<a href="/about#projects">View all projects →</a>
+				</p>
+			</section>
+		)
+	}
+
+	<section class="cv-section">
+		<h2>Recent Posts</h2>
+		<div class="posts-slider">
+			{
+				recentPosts.map((post) => (
+					<article class="post-card">
+						<h3>
+							<a href={`/blog/${post.id}/`}>{post.data.title}</a>
+						</h3>
+						<p class="post-description">{post.data.description}</p>
+						<div class="post-meta">
+							<FormattedDate date={post.data.pubDate} />
+							{post.data.updatedDate && (
+								<span class="updated-date">
+									(Updated: <FormattedDate date={post.data.updatedDate} />)
+								</span>
+							)}
+						</div>
+					</article>
+				))
+			}
+		</div>
+		<p class="cv-more">
+			<a href="/blog">View all posts →</a>
+		</p>
+	</section>
+
+	<p class="cv-footer-note">
+		Full CV, including education and experience, is on the <a href="/about">About page</a>.
+	</p>
+</Page>

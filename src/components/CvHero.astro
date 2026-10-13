@@ -1,0 +1,46 @@
+---
+import { Image } from 'astro:assets';
+import { profile } from '../data/cv';
+
+/** Show the address as name[at]example[dot]com so scrapers cannot harvest it directly */
+const emailDisplay = profile.email.replace('@', '[at]').replace(/\./g, '[dot]');
+
+// Local binding so the avatar narrows to a non-null type inside the template
+const avatar = profile.avatar;
+---
+
+<section class="cv-hero">
+	{
+		avatar && (
+			<div class="cv-hero__avatar">
+				<Image src={avatar} alt={profile.name} width={160} height={160} />
+			</div>
+		)
+	}
+	<div class="cv-hero__body">
+		<h1 class="cv-hero__name">
+			{profile.name}
+			{profile.nameZh && <span class="cv-hero__name-zh">{profile.nameZh}</span>}
+		</h1>
+		<p class="cv-hero__role">{profile.role}</p>
+		<p class="cv-hero__affiliation">
+			{profile.affiliation}
+			{profile.location && <span class="cv-hero__location"> · {profile.location}</span>}
+		</p>
+		<p class="cv-hero__tagline">{profile.tagline}</p>
+		<ul class="cv-links">
+			<li>
+				<a href={`mailto:${profile.email}`} title={profile.email}>{emailDisplay}</a>
+			</li>
+			{
+				profile.links.map((link) => (
+					<li>
+						<a href={link.href} target="_blank" rel="noopener noreferrer">
+							{link.label}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</section>

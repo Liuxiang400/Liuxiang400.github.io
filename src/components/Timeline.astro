@@ -1,0 +1,42 @@
+---
+import type { TimelineEntry } from '../data/cv';
+
+interface Props {
+	items: TimelineEntry[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="cv-timeline">
+	{
+		items.map((item) => (
+			<li class="cv-item">
+				<div class="cv-item__head">
+					<div class="cv-item__heading">
+						<span class="cv-item__title">{item.title}</span>
+						<span class="cv-item__subtitle">{item.subtitle}</span>
+					</div>
+					<div class="cv-item__meta">
+						<span class="cv-item__period">{item.period}</span>
+						{item.location && <span class="cv-item__location">{item.location}</span>}
+					</div>
+				</div>
+				{item.details && item.details.length > 0 && (
+					<ul class="cv-item__details">
+						{item.details.map((detail) => (
+							<li>{detail}</li>
+						))}
+					</ul>
+				)}
+				{item.tags && item.tags.length > 0 && (
+					<div class="cv-tags">
+						{item.tags.map((tag) => (
+							<span class="cv-tag">{tag}</span>
+						))}
+					</div>
+				)}
+			</li>
+		))
+	}
+</ul>

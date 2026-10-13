@@ -1,0 +1,39 @@
+---
+import type { Project } from '../data/cv';
+
+interface Props {
+	items: Project[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="cv-projects">
+	{
+		items.map((project) => (
+			<li class="cv-project">
+				<div class="cv-project__head">
+					<span class="cv-project__name">{project.name}</span>
+					{project.period && <span class="cv-project__period">{project.period}</span>}
+				</div>
+				<p class="cv-project__description">{project.description}</p>
+				{project.tags && project.tags.length > 0 && (
+					<div class="cv-tags">
+						{project.tags.map((tag) => (
+							<span class="cv-tag">{tag}</span>
+						))}
+					</div>
+				)}
+				{project.links && project.links.length > 0 && (
+					<div class="cv-project__links">
+						{project.links.map((link) => (
+							<a href={link.href} target="_blank" rel="noopener noreferrer">
+								[{link.label}]
+							</a>
+						))}
+					</div>
+				)}
+			</li>
+		))
+	}
+</ul>

@@ -1,0 +1,43 @@
+---
+import { profile, type Publication } from '../data/cv';
+
+interface Props {
+	items: Publication[];
+}
+
+const { items } = Astro.props;
+
+/** True when an author entry is you (a trailing * marks equal contribution) */
+const isSelf = (author: string) => author.replace(/\*/g, '').trim() === profile.name;
+---
+
+<ul class="cv-pubs">
+	{
+		items.map((pub) => (
+			<li class="cv-pub">
+				<div class="cv-pub__title">{pub.title}</div>
+				<div class="cv-pub__authors">
+					{pub.authors.map((author, index) => (
+						<>
+							{index > 0 && ', '}
+							<span class:list={[{ 'author-me': isSelf(author) }]}>{author}</span>
+						</>
+					))}
+				</div>
+				<div class="cv-pub__venue">
+					<em>{pub.venue}</em> {pub.year}
+					{pub.note && <span class="cv-pub__note"> · {pub.note}</span>}
+					{pub.links && pub.links.length > 0 && (
+						<span class="cv-pub__links">
+							{pub.links.map((link) => (
+								<a href={link.href} target="_blank" rel="noopener noreferrer">
+									[{link.label}]
+								</a>
+							))}
+						</span>
+					)}
+				</div>
+			</li>
+		))
+	}
+</ul>

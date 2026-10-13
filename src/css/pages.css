@@ -126,8 +126,345 @@
 .blog-post .katex-display > .katex { text-align: center; }
 .blog-post .katex { font-size: 1.1em; }
 
+/* ==========================================================================
+   CV / personal homepage  —  used by / and /about
+   ========================================================================== */
+
+/* ---------- Hero ---------- */
+.cv-hero {
+	display: flex;
+	align-items: flex-start;
+	gap: 2rem;
+	padding-bottom: 2rem;
+	border-bottom: 1px solid rgb(var(--gray-light));
+}
+
+.cv-hero__avatar { flex: 0 0 auto; }
+
+.cv-hero__avatar img {
+	width: 160px;
+	height: 160px;
+	object-fit: cover;
+	border-radius: 50%;
+	box-shadow: 0 4px 16px rgba(var(--gray), 25%);
+}
+
+.cv-hero__body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.cv-hero__name {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.6rem;
+	margin: 0 0 0.4rem;
+	font-size: 2.2em;
+}
+
+.cv-hero__name-zh {
+	font-size: 0.55em;
+	font-weight: 400;
+	color: rgb(var(--gray));
+}
+
+.cv-hero__role {
+	margin: 0 0 0.15rem;
+	font-size: 1.05rem;
+	font-weight: 600;
+	color: rgb(var(--gray-dark));
+}
+
+.cv-hero__affiliation {
+	margin: 0 0 0.75rem;
+	color: rgb(var(--gray));
+}
+
+.cv-hero__tagline {
+	max-width: 46em;
+	margin: 0 0 1rem;
+	line-height: 1.7;
+}
+
+.cv-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem 1rem;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+	font-size: 0.9rem;
+}
+
+.cv-links a {
+	text-decoration: none;
+	border-bottom: 1px solid rgba(35, 55, 255, 0.3);
+	transition: border-color 0.2s ease;
+}
+
+.cv-links a:hover { border-bottom-color: var(--accent); }
+
+/* ---------- Sections ---------- */
+.cv-section {
+	margin-top: 3rem;
+	/* Leaves breathing room when jumping from the homepage "View all →" to #publications */
+	scroll-margin-top: 1.5rem;
+}
+
+.cv-section h2 {
+	padding-bottom: 0.4rem;
+	margin-bottom: 1.5rem;
+	font-size: 1.4rem;
+	border-bottom: 2px solid rgb(var(--gray-light));
+}
+
+.cv-more {
+	margin-top: 1.25rem;
+	font-size: 0.9rem;
+}
+
+.cv-more a { text-decoration: none; }
+.cv-more a:hover { text-decoration: underline; }
+
+.cv-footer-note {
+	margin-top: 3rem;
+	font-size: 0.9rem;
+	color: rgb(var(--gray));
+	text-align: center;
+}
+
+/* ---------- Bio ---------- */
+.cv-bio p { margin-bottom: 1.25rem; }
+.cv-bio p:last-child { margin-bottom: 0; }
+
+/* ---------- Research interests ---------- */
+.cv-interests {
+	display: grid;
+	gap: 1rem;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cv-interests li {
+	padding-left: 1rem;
+	border-left: 3px solid rgba(35, 55, 255, 0.25);
+}
+
+.cv-interests__title {
+	display: block;
+	font-weight: 700;
+	color: rgb(var(--black));
+}
+
+.cv-interests__description {
+	line-height: 1.7;
+	color: rgb(var(--gray-dark));
+}
+
+/* ---------- Timeline: education & experience ---------- */
+.cv-timeline {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cv-item {
+	position: relative;
+	padding: 0 0 2rem 1.75rem;
+	border-left: 2px solid rgb(var(--gray-light));
+}
+
+.cv-item:last-child { padding-bottom: 0; }
+
+/* Dot centred on the vertical rail */
+.cv-item::before {
+	content: '';
+	position: absolute;
+	top: 0.5rem;
+	left: -10px;
+	width: 14px;
+	height: 14px;
+	background: #fff;
+	border: 2px solid var(--accent);
+	border-radius: 50%;
+}
+
+.cv-item__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+}
+
+.cv-item__heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.5rem;
+}
+
+.cv-item__title {
+	font-weight: 700;
+	color: rgb(var(--black));
+}
+
+.cv-item__subtitle { color: rgb(var(--gray-dark)); }
+
+.cv-item__meta {
+	display: flex;
+	gap: 0.75rem;
+	font-size: 0.85rem;
+	color: rgb(var(--gray));
+	white-space: nowrap;
+}
+
+.cv-item__details {
+	padding-left: 1.1rem;
+	margin: 0.6rem 0 0;
+	color: rgb(var(--gray-dark));
+	line-height: 1.7;
+}
+
+.cv-item__details li { margin-bottom: 0.3rem; }
+.cv-item__details li:last-child { margin-bottom: 0; }
+
+/* ---------- Tags ---------- */
+.cv-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin-top: 0.7rem;
+}
+
+.cv-tag {
+	padding: 0.1rem 0.6rem;
+	font-size: 0.75rem;
+	color: rgb(var(--gray-dark));
+	background: rgb(var(--gray-light));
+	border-radius: 999px;
+}
+
+/* ---------- Publications ---------- */
+.cv-pubs {
+	display: grid;
+	gap: 1.5rem;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cv-pub__title {
+	font-weight: 700;
+	line-height: 1.5;
+	color: rgb(var(--black));
+}
+
+.cv-pub__authors {
+	margin-top: 0.25rem;
+	font-size: 0.9rem;
+	line-height: 1.6;
+	color: rgb(var(--gray));
+}
+
+/* Your own name is bolded automatically */
+.cv-pub__authors .author-me {
+	font-weight: 700;
+	color: rgb(var(--black));
+}
+
+.cv-pub__venue {
+	margin-top: 0.3rem;
+	font-size: 0.9rem;
+	color: rgb(var(--gray-dark));
+}
+
+.cv-pub__note {
+	font-weight: 600;
+	color: var(--accent);
+}
+
+.cv-pub__links {
+	margin-left: 0.4rem;
+	white-space: nowrap;
+}
+
+.cv-pub__links a {
+	margin-right: 0.35rem;
+	font-size: 0.85rem;
+	text-decoration: none;
+}
+
+.cv-pub__links a:hover { text-decoration: underline; }
+
+/* ---------- Projects ---------- */
+.cv-projects {
+	display: grid;
+	gap: 1.5rem;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cv-project__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.cv-project__name {
+	font-weight: 700;
+	color: rgb(var(--black));
+}
+
+.cv-project__period {
+	font-size: 0.85rem;
+	color: rgb(var(--gray));
+}
+
+.cv-project__description {
+	margin: 0.4rem 0 0;
+	line-height: 1.7;
+	color: rgb(var(--gray-dark));
+}
+
+.cv-project__links { margin-top: 0.5rem; }
+
+.cv-project__links a {
+	margin-right: 0.5rem;
+	font-size: 0.85rem;
+	text-decoration: none;
+}
+
+.cv-project__links a:hover { text-decoration: underline; }
+
 @media (max-width: 720px) {
 	.home-page .recent-posts { margin-top: 2rem; }
 	.home-page .post-card { padding: 1.25rem; }
 
+	.cv-hero {
+		flex-direction: column;
+		align-items: center;
+		gap: 1.25rem;
+	}
+
+	.cv-hero__name {
+		justify-content: center;
+		font-size: 1.8em;
+	}
+
+	.cv-hero__tagline { text-align: left; }
+	.cv-links { justify-content: center; }
+
+	.cv-item { padding-left: 1.25rem; }
+	.cv-item::before { left: -9px; width: 12px; height: 12px; }
+
+	.cv-item__head { flex-direction: column; }
+	.cv-item__meta { white-space: normal; }
+
+	.cv-section { margin-top: 2.25rem; }
 }
