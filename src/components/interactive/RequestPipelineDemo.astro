@@ -2,11 +2,11 @@
 // Editorial interactive visualization of a streaming request traversing Mini SGLang's ZMQ pipeline.
 ---
 
-<figure class="pipe-figure" data-pipe-demo>
+<figure class="pipe-figure breakout" data-pipe-demo>
 	<header class="fig-head">
 		<div>
-			<div class="fig-kicker">FIG. 1 · REQUEST PIPELINE</div>
-			<div class="fig-title">流式请求在多进程 ZMQ 链路中的流转</div>
+			<div class="fig-kicker">图 1 · 请求多进程链路</div>
+			<div class="fig-title">流式请求在 ZMQ 多进程架构中的流转与取消</div>
 		</div>
 		<div class="uid-readout" data-uid>uid = —</div>
 	</header>
@@ -72,6 +72,11 @@
 		<div class="stream-label">SSE 响应流（<code>text/event-stream</code>）</div>
 		<div class="stream-output" data-output>点击「发送流式请求」观察逐 token 返回，或在中途断开测试 <code>abort_user(uid)</code>。</div>
 	</div>
+
+	<figcaption class="fig-conclusion">
+		<strong>结论：</strong>
+		Mini SGLang 用 ZMQ 队列将 FastAPI、Tokenizer/Detokenizer 与 GPU Scheduler 隔离到独立进程，避免 Python GIL 阻塞推理主循环；每条请求以唯一 <code>uid</code> 贯穿全链路，并在客户端断开时经 <code>stream_with_cancellation</code> 触发 <code>abort_user(uid)</code> 及时回收资源。
+	</figcaption>
 </figure>
 
 <script>
@@ -220,25 +225,6 @@
 		--tone-abort-bd: #a66c65;
 	}
 
-	@media (min-width: 1120px) {
-		.pipe-figure {
-			margin-inline: -1.5rem;
-			width: calc(100% + 3rem);
-		}
-	}
-	@media (min-width: 1360px) {
-		.pipe-figure {
-			margin-inline: -3rem;
-			width: calc(100% + 6rem);
-		}
-	}
-	@media (min-width: 1200px) {
-		:global([data-toc-open='false']) .pipe-figure {
-			margin-inline: -5.5rem;
-			width: calc(100% + 11rem);
-		}
-	}
-
 	.fig-head {
 		display: flex;
 		flex-wrap: wrap;
@@ -249,8 +235,8 @@
 		border-bottom: 1px solid var(--line);
 	}
 	.fig-kicker {
-		font: 600 0.72rem var(--mono);
-		letter-spacing: 0.08em;
+		font: 600 0.74rem var(--mono);
+		letter-spacing: 0.04em;
 		color: var(--muted);
 		margin-bottom: 0.25rem;
 	}
@@ -408,6 +394,15 @@
 		color: var(--ink);
 		line-height: 1.75;
 	}
+	.fig-conclusion {
+		margin-top: 0.95rem;
+		padding-top: 0.85rem;
+		border-top: 1px dashed var(--line);
+		font-size: 0.86rem;
+		line-height: 1.7;
+		color: var(--muted);
+	}
+	.fig-conclusion strong { color: var(--ink); }
 
 	@media (max-width: 680px) {
 		.trace-strip { grid-template-columns: 1fr; }

@@ -149,7 +149,7 @@ int inplace_swap(int *x, int *y) {
 1. **补码转无符号数**：
 
    $$
-   T2U_{w}(x) = \begin{cases} x+2^{w}, & x \leq 0 \\ x, & x \geq 0 \end{cases}
+   T2U_{w}(x) = \begin{cases} x+2^{w}, & x < 0 \\ x, & x \geq 0 \end{cases}
    $$
 
 2. **无符号数转补码**：

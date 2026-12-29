@@ -28,7 +28,7 @@ core.py 中定义了四个非常重要的类 :
 server 作为这部分的入口文件，提供tokenize_worker 调用 detokenzier.py和tokenize.py。
 
 tokenize_worker 的细节是
-```python
+```python title="python/minisgl/tokenizer/server.py" version="mini-sglang@main" url="https://github.com/sgl-project/mini-sglang/blob/main/python/minisgl/tokenizer/server.py" {4,6-8}
 def tokenize_worker(
     *,
     tokenizer_path: str,        # 模型路径：加载分词器

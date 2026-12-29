@@ -79,7 +79,7 @@ README 中主要介绍了 mini sglang 的核心特性，这些特性也是我们
 - 管理 ZMQ 通信地址
 
 **核心配置类**：
-```python
+```python title="python/minisgl/server/args.py" version="mini-sglang@main" url="https://github.com/sgl-project/mini-sglang/blob/main/python/minisgl/server/args.py" {2,5}
 @dataclass(frozen=True)
 class ServerArgs(SchedulerConfig):
     server_host: str = "127.0.0.1"     # API 服务器地址
@@ -126,7 +126,7 @@ for i in range(num_tokenizer):
 
 **Scheduler 启动**：
 每个 TP 进程都运行一个 `_run_scheduler` 函数：
-```python
+```python title="python/minisgl/server/launch.py" version="mini-sglang@main" url="https://github.com/sgl-project/mini-sglang/blob/main/python/minisgl/server/launch.py" {3-4}
 def _run_scheduler(args: ServerArgs, ack_queue: mp.Queue[str]) -> None:
     scheduler = Scheduler(args)
     scheduler.sync_all_ranks()  # 同步所有 rank
@@ -143,7 +143,7 @@ def _run_scheduler(args: ServerArgs, ack_queue: mp.Queue[str]) -> None:
 - 实现 OpenAI 兼容 API
 
 **数据结构**：
-```python
+```python title="python/minisgl/server/api_server.py" version="mini-sglang@main" url="https://github.com/sgl-project/mini-sglang/blob/main/python/minisgl/server/api_server.py" {4-5,7-8}
 @dataclass
 class FrontendManager:
     config: ServerArgs
@@ -206,7 +206,7 @@ return StreamingResponse(
 ```
 
 **流式响应处理**：
-```python
+```python title="python/minisgl/server/api_server.py" version="mini-sglang@main" url="https://github.com/sgl-project/mini-sglang/blob/main/python/minisgl/server/api_server.py" {5-6,9}
 async def stream_with_cancellation(self, generator, request: Request, uid: int):
     try:
         async for chunk in generator:
