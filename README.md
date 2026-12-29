@@ -1,62 +1,60 @@
-# Astro Starter Kit: Blog
+# Bendix 的技术笔记
+
+用 Astro 6 构建的中文技术博客。生产地址为 [liuxiang400.github.io](https://liuxiang400.github.io/)，部署到 GitHub Pages。
+
+## 开发和检查
+
+使用 Node.js 22.12 或更高版本，在项目根目录运行以下命令。
 
 ```sh
-npm create astro@latest -- --template blog
+npm ci
+npm run dev
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+发布前重新生成 `dist/`，再检查页面、站内链接、锚点、站点地图、草稿、搜索索引、RSS 和 KaTeX 渲染错误。
 
-Features:
-
-- ✅ Minimal styling (make it your own!)
-- ✅ 100/100 Lighthouse performance
-- ✅ SEO-friendly with canonical URLs and Open Graph data
-- ✅ Sitemap support
-- ✅ RSS Feed support
-- ✅ Markdown & MDX support
-
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-├── public/
-├── src/
-│   ├── components/
-│   ├── content/
-│   ├── layouts/
-│   └── pages/
-├── astro.config.mjs
-├── README.md
-├── package.json
-└── tsconfig.json
+```sh
+npm run build
+npm run check:build
+npm run preview
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## 写文章
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+在 `src/content/blog/` 新建 Markdown 或 MDX 文件。文件名会影响文章地址，建议使用稳定的英文短名。文章标题由布局显示，正文从二级标题开始。
 
-The `src/content/` directory contains "collections" of related Markdown and MDX documents. Use `getCollection()` to retrieve posts from `src/content/blog/`, and type-check your frontmatter using an optional schema. See [Astro's Content Collections docs](https://docs.astro.build/en/guides/content-collections/) to learn more.
+```yaml
+---
+title: '文章标题'
+description: '用一两句话说明文章内容。'
+pubDate: '2026-04-12'
+tags: ['SGLang', 'LLM 推理']
+series: 'Mini SGLang 源码阅读'
+draft: true
+---
+```
 
-Any static assets, like images, can be placed in the `public/` directory.
+- `title`、`description` 和 `pubDate` 必填。还可以设置 `updatedDate` 和相对路径形式的 `heroImage`。
+- 准备好发布后删除 `draft: true` 或将其改为 `false`。草稿不生成独立页面，也不参与搜索、标签、系列、翻页或 RSS。
+- 相同的 `series` 自动归入同一专栏，按发布时间从早到晚显示。上一篇指向较早的文章，下一篇指向较新的文章。
+- 阅读统计把汉字和英文单词分别计数，包含代码和公式里的文字。按每分钟 350 个汉字、200 个英文单词估算，向上取整。
 
-## 🧞 Commands
+## 代码、公式和图表
 
-All commands are run from the root of the project, from a terminal:
+代码围栏写明语言后，Shiki 会在构建时生成亮色和深色高亮。使用 `$...$` 写行内公式，块级公式前后的 `$$` 各占一行。KaTeX 在构建时渲染，字体和样式随站点发布。
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+Mermaid 图表直接写在代码围栏中。仅当已发布文章包含图表时才生成本地 Mermaid 模块，解析失败时保留源码。
 
-## 👀 Want to learn more?
+```mermaid
+flowchart LR
+    A[请求] --> B[分词] --> C[调度] --> D[推理]
+```
 
-Check out [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+## 配置
 
-## Credit
+- 在 `src/consts.ts` 中维护站点信息和 GitHub 链接。站点根地址位于 `astro.config.mjs`。
+- [Giscus 配置页](https://giscus.app/zh-CN) 可生成对应的仓库和讨论分类信息。将 `repo`、`repoId`、`category`、`categoryId` 填入 `GISCUS` 后重新构建。任一 ID 留空时不加载评论脚本。
+- 搜索索引为 `/search-index.json`，仅包含发布文章的 ID、标题、简介、标签和纯文本。搜索框首次聚焦或输入时加载，页面内复用同一请求。
+- 订阅地址为 [RSS](https://liuxiang400.github.io/rss.xml)。
 
-This theme is based off of the lovely [Bear Blog](https://github.com/HermanMartinus/bearblog/).
+样式基于 [Bear Blog](https://github.com/HermanMartinus/bearblog/) 的 MIT 许可模板。
