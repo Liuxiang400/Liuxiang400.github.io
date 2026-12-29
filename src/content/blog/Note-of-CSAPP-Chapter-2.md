@@ -1,11 +1,10 @@
 ---
 title: 'Note of CSAPP: Chapter 2'
-description: 'A summary of the Chapter 2 of CASPP'
-pubDate: 'April 08 2026'
-heroImage: '../../assets/blog-placeholder-3.jpg'
+description: 'A summary of Chapter 2 of CSAPP, covering bit operations, integer and floating-point representations, and Data Lab.'
+tags: ['CSAPP', '计算机系统', 'C 语言']
+series: 'CSAPP 读书笔记'
+pubDate: '2026-04-08'
 ---
-
-# CSAPP Chapter 2 笔记
 
 > 这一节讲的就是计算机如何存储数据以及表示计算
 
@@ -135,7 +134,7 @@ int inplace_swap(int *x, int *y) {
 ### 基本公式
 
 1. **无符号数转换**：
-   $B2U_{w}$ $( \vec{x} ) = \Sigma^{w-1}_{i=0}x_{i}2^{i}$
+   $B2U_{w}(\vec{x}) = \Sigma^{w-1}_{i=0}x_{i}2^{i}$
 
 2. **补码转换**：
    $B2T_{w} = -x_{w-1} \cdot 2^{w-1} + \Sigma^{w-2}_{i=0}x_{i}2^{i}$
@@ -148,10 +147,16 @@ int inplace_swap(int *x, int *y) {
 ### 类型转换
 
 1. **补码转无符号数**：
-   $$T2U_{w}(x) = \begin{cases} x+2^{w}, & x \leq 0 \\ x, & x \geq 0 \end{cases}$$
+
+   $$
+   T2U_{w}(x) = \begin{cases} x+2^{w}, & x \leq 0 \\ x, & x \geq 0 \end{cases}
+   $$
 
 2. **无符号数转补码**：
-   $$U2T_{w}(x) = \begin{cases} u, & u \leq TMax \\ u-2^{w}, & u > TMax \end{cases}$$
+
+   $$
+   U2T_{w}(x) = \begin{cases} u, & u \leq TMax \\ u-2^{w}, & u > TMax \end{cases}
+   $$
 
 3. **隐式转换**：c语言中，执行一个运算（赋值、算术、关系、函数参数传递）时，如果一个是符号一个是无符号，**有符号会转化为无符号**
 
@@ -171,7 +176,10 @@ int inplace_swap(int *x, int *y) {
 ### 无符号加法
 
 对满足 $0 \leq x,y < 2^{w}$ 的x和y有：
-$$x+^{u}_{w}y = \begin{cases} x+y, & x+y < 2^{w}, \text{正常} \\ x+y-2^{w}, & 2^{w} \leq x+y < 2^{w+1}，\text{溢出} \end{cases}$$
+
+$$
+x+^{u}_{w}y = \begin{cases} x+y, & x+y < 2^{w}, \text{正常} \\ x+y-2^{w}, & 2^{w} \leq x+y < 2^{w+1}, \text{溢出} \end{cases}
+$$
 
 ### 溢出检测
 
@@ -179,12 +187,17 @@ $$x+^{u}_{w}y = \begin{cases} x+y, & x+y < 2^{w}, \text{正常} \\ x+y-2^{w}, & 
 
 ### 加法逆元
 
-$$-^{u}_{w}x = \begin{cases} x, & x = 0 \\ 2^{w}-x, & x > 0 \end{cases}$$
+$$
+-^{u}_{w}x = \begin{cases} x, & x = 0 \\ 2^{w}-x, & x > 0 \end{cases}
+$$
 
 ### 补码加法
 
 对满足 $-2^{w-1} \leq x,y \leq 2^{w-1}-1$ 的整数x,y有：
-$$x+^{t}_{w}y = \begin{cases} x+y-2^{w}, & x+y \geq 2^{w-1} \\ x+y, & -2^{w-1} \leq x+y < 2^{w-1} \\ x+y+2^{w}, & x+y < -2^{w-1} \end{cases}$$
+
+$$
+x+^{t}_{w}y = \begin{cases} x+y-2^{w}, & x+y \geq 2^{w-1} \\ x+y, & -2^{w-1} \leq x+y < 2^{w-1} \\ x+y+2^{w}, & x+y < -2^{w-1} \end{cases}
+$$
 
 ### 乘法运算
 
@@ -217,7 +230,9 @@ $$x+^{t}_{w}y = \begin{cases} x+y-2^{w}, & x+y \geq 2^{w-1} \\ x+y, & -2^{w-1} \
 
 ### IEEE浮点表示
 
-$$V = (-1)^{s} \times M \times 2^{E}$$
+$$
+V = (-1)^{s} \times M \times 2^{E}
+$$
 
 - **s**：决定是正数还是负数
 - **M**：二进制小数（尾数）
@@ -263,9 +278,18 @@ $$V = (-1)^{s} \times M \times 2^{E}$$
 梦回数电，复习下布尔代数：
 
 由德摩根定理知道：
-$$\overline{XY} = \overline{X} + \overline{Y}$$
-$$\overline{X+Y} = \overline{X} \cdot \overline{Y}$$
-$$X \oplus Y = (\overline{X}Y) | (X\overline{Y})$$
+
+$$
+\overline{XY} = \overline{X} + \overline{Y}
+$$
+
+$$
+\overline{X+Y} = \overline{X} \cdot \overline{Y}
+$$
+
+$$
+X \oplus Y = (\overline{X}Y) | (X\overline{Y})
+$$
 
 ### 2. 最小补码整数
 

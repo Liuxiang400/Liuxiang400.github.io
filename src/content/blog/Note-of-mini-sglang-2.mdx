@@ -1,11 +1,12 @@
 ---
 title: 'Mini SGLang 代码阅读笔记（二）'
-description: 'A introduction to mini sglang'
-pubDate: 'April 11 2026'
-heroImage: '../../assets/blog-placeholder-4.jpg'
+description: 'An introduction to tokenization and scheduling in Mini SGLang, including how CPU work overlaps with GPU inference.'
+tags: ['SGLang', 'LLM 推理', '请求调度']
+series: 'Mini SGLang 源码阅读'
+pubDate: '2026-04-11'
 ---
 
-# Mini SGLang 代码阅读笔记 (二)
+import OverlapSchedulerDemo from '../../components/interactive/OverlapSchedulerDemo.astro';
 
 ## 简单回顾一下 server/
 
@@ -19,6 +20,7 @@ core.py 中定义了四个非常重要的类 :
 * Req
 * Batch
 * Context
+
 这四个类的关系分别是 Req 使用 SamplingParams (每条请求都有对应的采样参数), Batch 使用 Req (批次对应多个请求)，同时管理是处于 prefill or decode 阶段, Context 是全局的，会管理所有 batch
 
 ## Tokenizer
@@ -59,3 +61,5 @@ tokenize.py:
 `process_last_data`函数处理decode,还需要注意一些细节设计，比如 `finished_reqs`防止重复处理。（overlaploop 的缺陷）。
 `_scheduler_next_batch`支持 prefill优先。
 `_forward`前向处理。
+
+<OverlapSchedulerDemo />

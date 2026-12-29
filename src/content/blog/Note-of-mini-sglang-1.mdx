@@ -1,12 +1,12 @@
 ---
 title: 'Mini SGLang 代码阅读笔记（一）'
-description: 'A introduction to mini sglang'
-pubDate: 'April 10 2026'
-heroImage: '../../assets/blog-placeholder-2.jpg'
+description: 'An introduction to Mini SGLang, from server startup and worker processes to the path of a streaming request.'
+tags: ['SGLang', 'LLM 推理', '多进程']
+series: 'Mini SGLang 源码阅读'
+pubDate: '2026-04-10'
 ---
 
-
-# Mini SGLang 代码阅读笔记（一）
+import RequestPipelineDemo from '../../components/interactive/RequestPipelineDemo.astro';
 
 > **写在前面**：笔者将尝试阅读 mini sglang 代码，理解推理服务的设计，同时记录下个人的理解。
 > 使用 AI 对本文进行润色
@@ -23,7 +23,8 @@ heroImage: '../../assets/blog-placeholder-2.jpg'
 6. **深入一个点**（1–2 小时）
 
 
-补充：ZMQ 就是一个轻量级的消息队列库，来帮助个组件的通信。
+补充：ZMQ 就是一个轻量级的消息队列库，来帮助各组件的通信。
+
 ## README 分析
 
 README 中主要介绍了 mini sglang 的核心特性，这些特性也是我们后续源码阅读的重点：
@@ -66,9 +67,9 @@ README 中主要介绍了 mini sglang 的核心特性，这些特性也是我们
 ## 入口文件夹：server/
 
 入口文件夹包含三个核心文件：
-- [args.py](python/minisgl/server/args.py)：参数解析和配置
-- [launch.py](python/minisgl/server/launch.py)：服务器启动流程
-- [api_server.py](python/minisgl/server/api_server.py)：API 服务器实现
+- [args.py](https://github.com/sgl-project/mini-sglang/blob/main/python/minisgl/server/args.py)：参数解析和配置
+- [launch.py](https://github.com/sgl-project/mini-sglang/blob/main/python/minisgl/server/launch.py)：服务器启动流程
+- [api_server.py](https://github.com/sgl-project/mini-sglang/blob/main/python/minisgl/server/api_server.py)：API 服务器实现
 
 ### 1. args.py - 配置管理
 
@@ -249,7 +250,11 @@ async def stream_with_cancellation(self, generator, request: Request, uid: int):
 - 优雅的请求中断
 - 资源清理机制
 
-##  调用链分析
+## 调用链分析
+
+下面这个交互演示模拟了一条流式请求如何在各进程间传递，也可以在中途点击「模拟客户端断开」观察 `stream_with_cancellation` 触发 `abort_user(uid)` 的过程：
+
+<RequestPipelineDemo />
 
 ### 请求处理流程
 ```

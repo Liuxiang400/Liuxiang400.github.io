@@ -1,0 +1,635 @@
+---
+// Editorial interactive visualization comparing Mini SGLang's normal_loop vs overlap_loop.
+---
+
+<figure class="sched-figure" data-sched-demo>
+	<header class="fig-head">
+		<div class="fig-title-wrap">
+			<div class="fig-kicker">FIG. 1 · SCHEDULER TIMELINE</div>
+			<div class="fig-title"><code>normal_loop</code> 与 <code>overlap_loop</code> 时序对比</div>
+		</div>
+		<div class="mode-tabs" role="tablist" aria-label="调度模式">
+			<button type="button" role="tab" data-mode="normal" aria-selected="false">normal_loop（串行）</button>
+			<button type="button" role="tab" data-mode="overlap" aria-selected="true">overlap_loop（重叠）</button>
+		</div>
+	</header>
+
+	<div class="fig-toolbar">
+		<div class="ctrl-actions">
+			<button type="button" class="ctrl-btn primary" data-action="toggle">暂停</button>
+			<button type="button" class="ctrl-btn" data-action="step">单步 +1</button>
+			<button type="button" class="ctrl-btn" data-action="reset">重置</button>
+		</div>
+		<label class="eos-opt">
+			<input type="checkbox" data-eos checked />
+			<span>模拟 Req B 触发 EOS（观察 <code>finished_reqs</code>）</span>
+		</label>
+	</div>
+
+	<div class="timeline-scroll">
+		<div class="timeline-grid">
+			<div class="ruler" data-ruler aria-hidden="true"></div>
+			<div class="track-row">
+				<div class="track-label">CPU</div>
+				<div class="track" data-track="cpu"></div>
+			</div>
+			<div class="track-row">
+				<div class="track-label">GPU</div>
+				<div class="track" data-track="gpu"></div>
+			</div>
+		</div>
+	</div>
+
+	<div class="legend" aria-label="图例">
+		<span><i class="sw sw-sched"></i>CPU 调度</span>
+		<span><i class="sw sw-proc"></i>CPU 处理上批结果</span>
+		<span><i class="sw sw-prefill"></i>GPU Prefill</span>
+		<span><i class="sw sw-decode"></i>GPU Decode</span>
+		<span><i class="sw sw-bubble"></i>GPU 空闲气泡</span>
+	</div>
+
+	<dl class="state-strip">
+		<div>
+			<dt>Waiting Queue（Prefill 优先）</dt>
+			<dd data-state="waiting">—</dd>
+		</div>
+		<div>
+			<dt>GPU 当前 Batch</dt>
+			<dd data-state="running">—</dd>
+		</div>
+		<div>
+			<dt><code>finished_reqs</code></dt>
+			<dd data-state="finished">—</dd>
+		</div>
+	</dl>
+
+	<figcaption class="fig-foot">
+		<p class="narration" data-narration></p>
+		<div class="metrics">
+			<span>时刻 <strong data-metric="tick">t = 0</strong></span>
+			<span>GPU 利用率 <strong data-metric="util">0%</strong></span>
+			<span>4 批总耗时 <strong data-metric="total">14t</strong></span>
+		</div>
+	</figcaption>
+</figure>
+
+<script>
+	interface Block {
+		start: number;
+		end: number;
+		kind: 'sched' | 'proc' | 'wait' | 'prefill' | 'decode' | 'bubble';
+		label: string;
+		eos?: boolean;
+		skip?: boolean;
+	}
+
+	interface StepMeta {
+		waiting: string;
+		running: string;
+		finished: string;
+		note: string;
+	}
+
+	interface Scenario {
+		total: number;
+		cpu: Block[];
+		gpu: Block[];
+		at: (t: number) => StepMeta;
+	}
+
+	function buildScenario(mode: 'normal' | 'overlap', withEos: boolean): Scenario {
+		if (mode === 'normal') {
+			return {
+				total: 20,
+				cpu: [
+					{ start: 0, end: 1, kind: 'sched', label: 'sched B1' },
+					{ start: 1, end: 4, kind: 'wait', label: '等待 GPU 同步' },
+					{ start: 4, end: 5, kind: 'proc', label: 'proc B1' },
+					{ start: 5, end: 6, kind: 'sched', label: 'sched B2' },
+					{ start: 6, end: 9, kind: 'wait', label: '等待 GPU 同步' },
+					{ start: 9, end: 10, kind: 'proc', label: withEos ? 'proc B2 (B 结束)' : 'proc B2' },
+					{ start: 10, end: 11, kind: 'sched', label: 'sched B3' },
+					{ start: 11, end: 14, kind: 'wait', label: '等待 GPU 同步' },
+					{ start: 14, end: 15, kind: 'proc', label: 'proc B3' },
+					{ start: 15, end: 16, kind: 'sched', label: 'sched B4' },
+					{ start: 16, end: 19, kind: 'wait', label: '等待 GPU 同步' },
+					{ start: 19, end: 20, kind: 'proc', label: 'proc B4' },
+				],
+				gpu: [
+					{ start: 0, end: 1, kind: 'bubble', label: 'Bubble' },
+					{ start: 1, end: 4, kind: 'prefill', label: 'B1 · Prefill [A, B]' },
+					{ start: 4, end: 6, kind: 'bubble', label: 'GPU 空闲气泡' },
+					{ start: 6, end: 9, kind: 'decode', label: withEos ? 'B2 · Decode [A, B→EOS]' : 'B2 · Decode [A, B]', eos: withEos },
+					{ start: 9, end: 11, kind: 'bubble', label: 'GPU 空闲气泡' },
+					{ start: 11, end: 14, kind: 'prefill', label: 'B3 · Prefill [C]' },
+					{ start: 14, end: 16, kind: 'bubble', label: 'GPU 空闲气泡' },
+					{ start: 16, end: 19, kind: 'decode', label: withEos ? 'B4 · Decode [A, C]' : 'B4 · Decode [A, B, C]' },
+					{ start: 19, end: 20, kind: 'bubble', label: 'Bubble' },
+				],
+				at(t) {
+					if (t < 1) return { waiting: 'Req A, Req B', running: '空闲', finished: '空', note: 'CPU 正在调度 B1（Prefill 优先），GPU 处于等待状态。' };
+					if (t < 4) return { waiting: '空', running: 'B1 · Prefill [A, B]', finished: '空', note: 'GPU 计算 B1，CPU 阻塞等待结果传回。' };
+					if (t < 6) return { waiting: '空', running: '空闲（Bubble）', finished: '空', note: 'GPU 算完 B1 后完全空闲，直到 CPU 处理完 B1 并调度出 B2。' };
+					if (t < 9) return { waiting: 'Req C（新到达）', running: withEos ? 'B2 · Decode [A, B→EOS]' : 'B2 · Decode [A, B]', finished: '空', note: withEos ? 'GPU 执行 B2 Decode，本步 Req B 采样到 EOS；同时 Req C 进入等待队列。' : 'GPU 执行 B2 Decode；新请求 Req C 到达等待队列。' };
+					if (t < 11) return { waiting: 'Req C', running: '空闲（Bubble）', finished: withEos ? 'Req B（同步释放）' : '空', note: withEos ? '串行模式下 CPU 立刻看到 Req B 的 EOS 并移除，再按 Prefill 优先调度 Req C，但 GPU 再次空转。' : 'CPU 处理 B2 并按 Prefill 优先调度 Req C，期间 GPU 空闲。' };
+					if (t < 14) return { waiting: '空', running: 'B3 · Prefill [C]', finished: withEos ? 'Req B' : '空', note: '_scheduler_next_batch 优先执行新请求 Req C 的 Prefill。' };
+					if (t < 16) return { waiting: '空', running: '空闲（Bubble）', finished: withEos ? 'Req B' : '空', note: '又一次 CPU 后处理与调度窗口，GPU 再次出现气泡。' };
+					if (t < 19) return { waiting: '空', running: withEos ? 'B4 · Decode [A, C]' : 'B4 · Decode [A, B, C]', finished: withEos ? 'Req B' : '空', note: 'GPU 执行 B4 Decode。4 批累计耗时 20t，GPU 有 40% 时间处于空转。' };
+					return { waiting: '空', running: '空闲', finished: withEos ? 'Req B' : '空', note: 'normal_loop 完成 4 批：每次批次切换都把 CPU 开销直接暴露在 GPU 关键路径上。' };
+				},
+			};
+		}
+
+		return {
+			total: 14,
+			cpu: [
+				{ start: 0, end: 1, kind: 'sched', label: 'sched B1' },
+				{ start: 1, end: 2, kind: 'sched', label: 'sched B2' },
+				{ start: 4, end: 5, kind: 'proc', label: 'proc B1' },
+				{ start: 5, end: 6, kind: 'sched', label: 'sched B3' },
+				{ start: 7, end: 8, kind: 'proc', label: withEos ? 'proc B2（记 B 结束）' : 'proc B2', eos: withEos },
+				{ start: 8, end: 9, kind: 'sched', label: 'sched B4' },
+				{ start: 10, end: 11, kind: 'proc', label: withEos ? 'proc B3（跳过 B）' : 'proc B3', skip: withEos },
+				{ start: 13, end: 14, kind: 'proc', label: 'proc B4' },
+			],
+			gpu: [
+				{ start: 0, end: 1, kind: 'bubble', label: '冷启动' },
+				{ start: 1, end: 4, kind: 'prefill', label: 'B1 · Prefill [A, B]' },
+				{ start: 4, end: 7, kind: 'decode', label: withEos ? 'B2 · Decode [A, B→EOS]' : 'B2 · Decode [A, B]', eos: withEos },
+				{ start: 7, end: 10, kind: 'decode', label: withEos ? 'B3 · Decode [A, B*]' : 'B3 · Decode [A, B]', skip: withEos },
+				{ start: 10, end: 13, kind: 'prefill', label: 'B4 · Prefill [C]' },
+				{ start: 13, end: 14, kind: 'bubble', label: '收尾' },
+			],
+			at(t) {
+				if (t < 1) return { waiting: 'Req A, Req B', running: '冷启动', finished: '空', note: '冷启动：CPU 调度首个批次 B1 并异步提交到 GPU 流。' };
+				if (t < 4) return { waiting: '空', running: 'B1 · Prefill [A, B]', finished: '空', note: 'GPU 计算 B1 的同时，CPU 提前排好 B2 并入队，消除批次间气泡。' };
+				if (t < 7) return { waiting: 'Req C（新到达）', running: withEos ? 'B2 · Decode [A, B→EOS]' : 'B2 · Decode [A, B]', finished: '空', note: withEos ? 'GPU 跑 B2 时 Req B 产生 EOS；但 CPU 此时刚处理完 B1，还看不到 B2 输出，因此提前把 B3 [A, B] 提交了。' : 'GPU 无缝执行 B2；CPU 并行处理 B1 结果并提前调度 B3。' };
+				if (t < 10) return { waiting: t < 8 ? 'Req C' : '空', running: withEos ? 'B3 · Decode [A, B*]' : 'B3 · Decode [A, B]', finished: withEos && t >= 7 ? 'Req B（已写入）' : '空', note: withEos ? '关键点：CPU 在 B3 运行期间处理 B2，发现 Req B 已结束并记入 finished_reqs；同时按 Prefill 优先排好 B4 [C]。' : 'GPU 无气泡执行 B3；CPU 处理 B2 并按 Prefill 优先调度 B4 [C]。' };
+				if (t < 13) return { waiting: '空', running: 'B4 · Prefill [C]', finished: withEos ? 'Req B（proc B3 时跳过）' : '空', note: withEos ? 'CPU 处理 B3 结果时检查 finished_reqs，忽略多算一步的 B*，防止重复输出或重复释放。' : 'GPU 无缝执行 B4 Prefill [C]，CPU 同步处理 B3 结果。' };
+				return { waiting: '空', running: '收尾', finished: withEos ? 'Req B' : '空', note: 'overlap_loop 完成 4 批仅耗时 14t（比 normal_loop 快 30%），批间气泡归零。' };
+			},
+		};
+	}
+
+	for (const root of document.querySelectorAll<HTMLElement>('[data-sched-demo]')) {
+		let mode: 'normal' | 'overlap' = 'overlap';
+		let withEos = true;
+		let tick = 0;
+		let playing = true;
+		let timer: number | undefined;
+
+		const tabs = root.querySelectorAll<HTMLButtonElement>('[data-mode]');
+		const toggleBtn = root.querySelector<HTMLButtonElement>('[data-action="toggle"]')!;
+		const stepBtn = root.querySelector<HTMLButtonElement>('[data-action="step"]')!;
+		const resetBtn = root.querySelector<HTMLButtonElement>('[data-action="reset"]')!;
+		const eosInput = root.querySelector<HTMLInputElement>('[data-eos]')!;
+		const ruler = root.querySelector<HTMLElement>('[data-ruler]')!;
+		const cpuTrack = root.querySelector<HTMLElement>('[data-track="cpu"]')!;
+		const gpuTrack = root.querySelector<HTMLElement>('[data-track="gpu"]')!;
+		const waitingEl = root.querySelector<HTMLElement>('[data-state="waiting"]')!;
+		const runningEl = root.querySelector<HTMLElement>('[data-state="running"]')!;
+		const finishedEl = root.querySelector<HTMLElement>('[data-state="finished"]')!;
+		const narrationEl = root.querySelector<HTMLElement>('[data-narration]')!;
+		const tickMetric = root.querySelector<HTMLElement>('[data-metric="tick"]')!;
+		const utilMetric = root.querySelector<HTMLElement>('[data-metric="util"]')!;
+		const totalMetric = root.querySelector<HTMLElement>('[data-metric="total"]')!;
+
+		function renderTrack(el: HTMLElement, blocks: Block[], total: number, currentTick: number) {
+			el.replaceChildren();
+			const playhead = document.createElement('div');
+			playhead.className = 'playhead';
+			playhead.style.left = `${(Math.min(currentTick, total) / total) * 100}%`;
+			el.append(playhead);
+
+			for (const b of blocks) {
+				const div = document.createElement('div');
+				div.className = `block kind-${b.kind}`;
+				if (currentTick >= b.start && currentTick < b.end) div.classList.add('active');
+				else if (currentTick < b.start) div.classList.add('future');
+				if (b.eos) div.classList.add('has-eos');
+				if (b.skip) div.classList.add('has-skip');
+				div.style.left = `${(b.start / total) * 100}%`;
+				div.style.width = `${((b.end - b.start) / total) * 100}%`;
+				div.title = `${b.label} (t=${b.start}..${b.end})`;
+				const span = document.createElement('span');
+				span.textContent = b.label;
+				div.append(span);
+				el.append(div);
+			}
+		}
+
+		function render() {
+			const s = buildScenario(mode, withEos);
+			if (tick > s.total) tick = 0;
+
+			tabs.forEach((btn) => {
+				btn.setAttribute('aria-selected', String(btn.dataset.mode === mode));
+			});
+			toggleBtn.textContent = playing ? '暂停' : '播放';
+
+			ruler.replaceChildren();
+			const step = s.total > 16 ? 2 : 1;
+			for (let i = 0; i <= s.total; i += step) {
+				const mark = document.createElement('span');
+				mark.style.left = `${(i / s.total) * 100}%`;
+				mark.textContent = `${i}t`;
+				ruler.append(mark);
+			}
+
+			renderTrack(cpuTrack, s.cpu, s.total, tick);
+			renderTrack(gpuTrack, s.gpu, s.total, tick);
+
+			const meta = s.at(tick);
+			waitingEl.textContent = meta.waiting;
+			runningEl.textContent = meta.running;
+			finishedEl.textContent = meta.finished;
+			finishedEl.classList.toggle('is-highlighted', meta.finished !== '空');
+			narrationEl.textContent = meta.note;
+
+			const elapsed = Math.max(1, Math.min(tick + 1, s.total));
+			let busy = 0;
+			for (const b of s.gpu) {
+				if (b.kind === 'prefill' || b.kind === 'decode') {
+					busy += Math.max(0, Math.min(b.end, elapsed) - b.start);
+				}
+			}
+			tickMetric.textContent = `t = ${Math.min(tick, s.total)}`;
+			utilMetric.textContent = `${Math.round((busy / elapsed) * 100)}%`;
+			totalMetric.textContent = `${s.total}t`;
+		}
+
+		function startTimer() {
+			clearInterval(timer);
+			if (!playing) return;
+			timer = window.setInterval(() => {
+				const s = buildScenario(mode, withEos);
+				tick = tick >= s.total ? 0 : tick + 1;
+				render();
+			}, 1150);
+		}
+
+		tabs.forEach((btn) => {
+			btn.addEventListener('click', () => {
+				mode = btn.dataset.mode === 'normal' ? 'normal' : 'overlap';
+				tick = 0;
+				render();
+				startTimer();
+			});
+		});
+		toggleBtn.addEventListener('click', () => {
+			playing = !playing;
+			render();
+			startTimer();
+		});
+		stepBtn.addEventListener('click', () => {
+			playing = false;
+			const s = buildScenario(mode, withEos);
+			tick = tick >= s.total ? 0 : tick + 1;
+			render();
+			startTimer();
+		});
+		resetBtn.addEventListener('click', () => {
+			tick = 0;
+			render();
+			startTimer();
+		});
+		eosInput.addEventListener('change', () => {
+			withEos = eosInput.checked;
+			render();
+		});
+
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			playing = false;
+			tick = 7;
+		}
+		render();
+		startTimer();
+	}
+</script>
+
+<style>
+	.sched-figure {
+		--tone-sched-bg: #eef2f5;
+		--tone-sched-fg: #3b5568;
+		--tone-sched-bd: #c6d3dc;
+		--tone-proc-bg: #edf4f1;
+		--tone-proc-fg: #355e52;
+		--tone-proc-bd: #bfd3cb;
+		--tone-prefill-bg: #f6efe2;
+		--tone-prefill-fg: #755627;
+		--tone-prefill-bd: #dfd0b4;
+		--tone-decode-bg: #eeeff6;
+		--tone-decode-fg: #3e4a69;
+		--tone-decode-bd: #c7cde0;
+		--tone-bubble-fg: #8c524b;
+		--tone-bubble-line: rgb(140 82 75 / 14%);
+		--tone-bubble-bd: rgb(140 82 75 / 38%);
+
+		margin: 2.25rem 0;
+		padding: 1.5rem 0;
+		border-top: 1px solid var(--line-strong);
+		border-bottom: 1px solid var(--line-strong);
+		font-size: 0.9rem;
+		line-height: 1.55;
+		letter-spacing: 0;
+	}
+	:global([data-theme='dark']) .sched-figure {
+		--tone-sched-bg: #1f2a33;
+		--tone-sched-fg: #a9c0d1;
+		--tone-sched-bd: #344756;
+		--tone-proc-bg: #1c2d28;
+		--tone-proc-fg: #9cc2b5;
+		--tone-proc-bd: #304b43;
+		--tone-prefill-bg: #32291c;
+		--tone-prefill-fg: #d6be92;
+		--tone-prefill-bd: #51422c;
+		--tone-decode-bg: #232736;
+		--tone-decode-fg: #b4bedb;
+		--tone-decode-bd: #3b425b;
+		--tone-bubble-fg: #cf968f;
+		--tone-bubble-line: rgb(207 150 143 / 12%);
+		--tone-bubble-bd: rgb(207 150 143 / 34%);
+	}
+
+	@media (min-width: 1120px) {
+		.sched-figure {
+			margin-inline: -1.5rem;
+			width: calc(100% + 3rem);
+		}
+	}
+	@media (min-width: 1360px) {
+		.sched-figure {
+			margin-inline: -3rem;
+			width: calc(100% + 6rem);
+		}
+	}
+	@media (min-width: 1200px) {
+		:global([data-toc-open='false']) .sched-figure {
+			margin-inline: -5.5rem;
+			width: calc(100% + 11rem);
+		}
+	}
+
+	.fig-head {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 0.85rem 1.5rem;
+		padding-bottom: 1rem;
+		border-bottom: 1px solid var(--line);
+	}
+	.fig-kicker {
+		font: 600 0.72rem var(--mono);
+		letter-spacing: 0.08em;
+		color: var(--muted);
+		margin-bottom: 0.25rem;
+	}
+	.fig-title {
+		color: var(--ink);
+		font-weight: 600;
+		font-size: 1.02rem;
+	}
+	.mode-tabs {
+		display: inline-flex;
+		gap: 1.25rem;
+	}
+	.mode-tabs button {
+		padding: 0.35rem 0;
+		border-bottom: 2px solid transparent;
+		font: 500 0.84rem var(--mono);
+		color: var(--muted);
+		transition: color 140ms, border-color 140ms;
+	}
+	.mode-tabs button:hover { color: var(--ink); }
+	.mode-tabs button[aria-selected='true'] {
+		color: var(--ink);
+		border-bottom-color: var(--ink);
+		font-weight: 600;
+	}
+
+	.fig-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem 1.25rem;
+		padding-block: 0.95rem 1.15rem;
+	}
+	.ctrl-actions {
+		display: flex;
+		gap: 0.45rem;
+	}
+	.ctrl-btn {
+		padding: 0.3rem 0.78rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 3px;
+		background: transparent;
+		color: var(--text);
+		font-size: 0.82rem;
+		font-weight: 500;
+		transition: border-color 140ms, color 140ms, background 140ms;
+	}
+	.ctrl-btn:hover { border-color: var(--ink); color: var(--ink); }
+	.ctrl-btn.primary {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--background);
+	}
+	.ctrl-btn.primary:hover { opacity: 0.86; color: var(--background); }
+	.eos-opt {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		font-size: 0.84rem;
+		color: var(--muted);
+		cursor: pointer;
+	}
+	.eos-opt input { accent-color: var(--ink); }
+
+	.timeline-scroll {
+		overflow-x: auto;
+		padding-bottom: 0.35rem;
+	}
+	.timeline-grid {
+		min-width: 42rem;
+	}
+	.ruler {
+		position: relative;
+		height: 1.35rem;
+		margin-left: 3.35rem;
+		margin-bottom: 0.35rem;
+		font: 0.74rem var(--mono);
+		color: var(--muted);
+	}
+	.ruler :global(span) {
+		position: absolute;
+		transform: translateX(-50%);
+		font-variant-numeric: tabular-nums;
+	}
+	.track-row {
+		display: grid;
+		grid-template-columns: 2.85rem 1fr;
+		align-items: center;
+		gap: 0.5rem;
+		margin-bottom: 0.65rem;
+	}
+	.track-label {
+		font: 600 0.78rem var(--mono);
+		color: var(--muted);
+		text-align: right;
+	}
+	.track {
+		position: relative;
+		height: 3.35rem;
+		border-top: 1px solid var(--line);
+		border-bottom: 1px solid var(--line);
+		background: var(--code-surface);
+		overflow: hidden;
+	}
+	.track :global(.playhead) {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		width: 1.5px;
+		background: var(--ink);
+		z-index: 4;
+		transition: left 240ms ease;
+	}
+	.track :global(.block) {
+		position: absolute;
+		top: 4px;
+		bottom: 4px;
+		border-radius: 2px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0 0.35rem;
+		font-size: 0.78rem;
+		font-weight: 500;
+		overflow: hidden;
+		white-space: nowrap;
+		border: 1px solid transparent;
+		transition: opacity 200ms ease, border-color 180ms ease;
+	}
+	.track :global(.block span) {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.track :global(.block.future) { opacity: 0.38; }
+	.track :global(.block.active) {
+		z-index: 2;
+		border-color: var(--ink) !important;
+	}
+
+	.track :global(.kind-sched) {
+		background: var(--tone-sched-bg); color: var(--tone-sched-fg); border-color: var(--tone-sched-bd);
+	}
+	.track :global(.kind-proc) {
+		background: var(--tone-proc-bg); color: var(--tone-proc-fg); border-color: var(--tone-proc-bd);
+	}
+	.track :global(.kind-wait) {
+		background: transparent; color: var(--muted); border: 1px dashed var(--line-strong);
+	}
+	.track :global(.kind-prefill) {
+		background: var(--tone-prefill-bg); color: var(--tone-prefill-fg); border-color: var(--tone-prefill-bd);
+	}
+	.track :global(.kind-decode) {
+		background: var(--tone-decode-bg); color: var(--tone-decode-fg); border-color: var(--tone-decode-bd);
+	}
+	.track :global(.kind-bubble) {
+		background: repeating-linear-gradient(
+			-45deg,
+			var(--tone-bubble-line),
+			var(--tone-bubble-line) 5px,
+			transparent 5px,
+			transparent 10px
+		);
+		color: var(--tone-bubble-fg);
+		border: 1px dashed var(--tone-bubble-bd);
+	}
+	.track :global(.has-eos) { border-bottom: 2px solid var(--tone-bubble-fg); }
+	.track :global(.has-skip) { border-style: dashed; }
+
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.55rem 1.25rem;
+		margin-top: 0.75rem;
+		font-size: 0.8rem;
+		color: var(--muted);
+	}
+	.legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+	.sw {
+		display: inline-block;
+		width: 0.85rem;
+		height: 0.65rem;
+		border-radius: 1.5px;
+		border: 1px solid transparent;
+	}
+	.sw-sched { background: var(--tone-sched-bg); border-color: var(--tone-sched-bd); }
+	.sw-proc { background: var(--tone-proc-bg); border-color: var(--tone-proc-bd); }
+	.sw-prefill { background: var(--tone-prefill-bg); border-color: var(--tone-prefill-bd); }
+	.sw-decode { background: var(--tone-decode-bg); border-color: var(--tone-decode-bd); }
+	.sw-bubble {
+		background: repeating-linear-gradient(-45deg, var(--tone-bubble-line), var(--tone-bubble-line) 3px, transparent 3px, transparent 6px);
+		border-color: var(--tone-bubble-bd);
+	}
+
+	.state-strip {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.75rem 1.5rem;
+		margin: 1.15rem 0 0;
+		padding-top: 1rem;
+		border-top: 1px solid var(--line);
+	}
+	.state-strip dt {
+		font-size: 0.77rem;
+		color: var(--muted);
+		margin-bottom: 0.25rem;
+	}
+	.state-strip dd {
+		margin: 0;
+		font: 500 0.86rem var(--mono);
+		color: var(--ink);
+	}
+	.state-strip dd.is-highlighted {
+		color: var(--tone-bubble-fg);
+	}
+
+	.fig-foot {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 0.75rem 1.5rem;
+		margin-top: 1rem;
+		padding-top: 0.9rem;
+		border-top: 1px solid var(--line);
+	}
+	.narration {
+		flex: 1 1 20rem;
+		margin: 0;
+		font-size: 0.87rem;
+		color: var(--text);
+		line-height: 1.65;
+	}
+	.metrics {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.15rem;
+		font-size: 0.8rem;
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+	.metrics strong {
+		margin-left: 0.25rem;
+		font: 600 0.88rem var(--mono);
+		color: var(--ink);
+	}
+
+	@media (max-width: 680px) {
+		.state-strip { grid-template-columns: 1fr; gap: 0.65rem; }
+	}
+</style>
