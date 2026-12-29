@@ -52,13 +52,13 @@ const imageURL = image ? new URL(image.src, Astro.site) : undefined;
 		});
 	})();
 </script>
-<link rel="icon" type="image/svg+xml" href="/bendix.svg" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="sitemap" href="/sitemap-index.xml" />
 <link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={new URL('/rss.xml', Astro.site)} />
 {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonicalURL} />}
 <title>{pageTitle}</title>
 <meta name="description" content={description} />
-<meta name="author" content="Bendix" />
+<meta name="author" content="Liuxiang" />
 <meta property="og:type" content={type} />
 <meta property="og:locale" content="zh_CN" />
 <meta property="og:site_name" content={SITE_TITLE} />

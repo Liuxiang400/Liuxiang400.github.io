@@ -7,10 +7,10 @@ import { tagURL } from '../lib/tags';
 const tags = new Set((await getPublishedPosts()).flatMap(({ data }) => data.tags));
 ---
 
-<SiteLayout title="关于我" description="我是 Bendix（Liuxiang400）。我关注互联网开发、计算机系统、LLM 推理引擎与 Kernel 生成。">
+<SiteLayout title="关于我" description="我是 Liuxiang（Liuxiang400）。我关注互联网开发、计算机系统、LLM 推理引擎与 Kernel 生成。">
 	<article class="prose">
 		<p class="prompt"><span>$</span> whoami</p>
-		<h1>我是 Bendix。</h1>
+		<h1>我是 Liuxiang。</h1>
 		<p>
 			在 GitHub 上，我叫 <a href={GITHUB_URL}>Liuxiang400</a>。
 			做互联网开发时，我喜欢顺着一次请求往下追。它经过了哪些进程？
@@ -36,7 +36,7 @@ const tags = new Set((await getPublishedPosts()).flatMap(({ data }) => data.tags
 </SiteLayout>
 
 <style>
-	article { max-width: 44rem; margin-inline: auto; }
+	article { max-width: 40rem; margin-inline: auto; }
 	.prompt { font: 0.92rem var(--mono); color: var(--muted); margin-bottom: 0.5rem; }
 	.prompt span { color: var(--accent); }
 	h1 { margin-bottom: 0.75em; }

@@ -1,6 +1,6 @@
-# Bendix 的技术笔记
+# Xiang's Blog
 
-用 Astro 6 构建的中文技术博客。生产地址为 [liuxiang400.github.io](https://liuxiang400.github.io/)，部署到 GitHub Pages。
+用 Astro 6 构建的技术博客。生产地址为 [liuxiang400.github.io](https://liuxiang400.github.io/)，部署到 GitHub Pages。
 
 ## 开发和检查
 
@@ -41,7 +41,14 @@ draft: true
 
 ## 代码、公式和图表
 
-代码围栏写明语言后，Shiki 会在构建时生成亮色和深色高亮。使用 `$...$` 写行内公式，块级公式前后的 `$$` 各占一行。KaTeX 在构建时渲染，字体和样式随站点发布。
+代码围栏写明语言后，Shiki 会在构建时生成亮色和深色高亮（`vitesse-light` / `vitesse-dark`），并支持以下增强语法：
+
+- 文件名与源码版本：`title="path/to/file.py" version="repo@commit" url="https://..."`
+- 关键行高亮：`{1,3-5}` 或行尾注释 `[!code highlight]`
+- Diff 标记：使用 `diff` 语言，或在任意语言中用行尾注释 `[!code ++]` / `[!code --]`（复制时自动跳过删除行）
+- 折行与复制：代码块工具栏自带「折行」与「复制」按钮，或围栏加 `wrap` 默认折行
+
+使用 `$...$` 写行内公式，块级公式前后的 `$$` 各占一行。KaTeX 在构建时渲染，字体和样式随站点发布。
 
 Mermaid 图表直接写在代码围栏中。仅当已发布文章包含图表时才生成本地 Mermaid 模块，解析失败时保留源码。
 
