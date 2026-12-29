@@ -6,6 +6,20 @@ interface Props {
 	headings: MarkdownHeading[];
 }
 const { headings } = Astro.props;
+
+interface TocGroup {
+	parent: MarkdownHeading;
+	children: MarkdownHeading[];
+}
+
+const groups: TocGroup[] = [];
+for (const heading of headings) {
+	if (heading.depth === 2 || groups.length === 0) {
+		groups.push({ parent: heading, children: [] });
+	} else {
+		groups[groups.length - 1].children.push(heading);
+	}
+}
 ---
 
 <aside class="toc-aside" id="toc" data-open="true" aria-label="文章目录">
@@ -21,8 +35,17 @@ const { headings } = Astro.props;
 		<span class="toc-chevron"><Icon name="chevron" size={14} /></span>
 	</button>
 	<nav id="toc-nav" aria-label="文章目录导航">
-		{headings.map(({ slug, text, depth }) => (
-			<a href={`#${slug}`} style={`--depth:${depth - 2}`}>{text}</a>
+		{groups.map((group, idx) => (
+			<div class="toc-group" data-expanded={idx === 0 ? 'true' : 'false'}>
+				<a class="toc-h2" href={`#${group.parent.slug}`}>{group.parent.text}</a>
+				{group.children.length > 0 && (
+					<div class="toc-children">
+						{group.children.map((child) => (
+							<a href={`#${child.slug}`} style={`--depth:${child.depth - 2}`}>{child.text}</a>
+						))}
+					</div>
+				)}
+			</div>
 		))}
 	</nav>
 </aside>
@@ -34,6 +57,7 @@ const { headings } = Astro.props;
 		const wide = matchMedia('(min-width: 1120px)');
 		const toggle = aside.querySelector<HTMLButtonElement>('.toc-toggle')!;
 		const list = aside.querySelector<HTMLElement>('#toc-nav')!;
+		const groups = [...list.querySelectorAll<HTMLElement>('.toc-group')];
 		const sections = [...list.querySelectorAll('a')].flatMap((link) => {
 			const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
 			return heading ? [{ link, heading }] : [];
@@ -83,6 +107,13 @@ const { headings } = Astro.props;
 			current?.removeAttribute('aria-current');
 			current = active;
 			current.setAttribute('aria-current', 'location');
+
+			// Only expand the chapter containing the active heading.
+			const activeGroup = active.closest<HTMLElement>('.toc-group');
+			for (const group of groups) {
+				group.dataset.expanded = String(group === activeGroup);
+			}
+
 			if (wide.matches && aside?.dataset.open === 'true') {
 				const offset = active.offsetTop - list.scrollTop;
 				if (offset < 0 || offset + active.offsetHeight > list.clientHeight) {
@@ -166,19 +197,28 @@ const { headings } = Astro.props;
 		scrollbar-color: var(--line) transparent;
 	}
 	nav[hidden] { display: none; }
+	.toc-children { display: none; }
+	.toc-group[data-expanded='true'] .toc-children { display: block; }
 	a {
 		display: block;
-		padding: 0.32rem 0.35rem 0.32rem calc(0.8rem + var(--depth) * 0.75rem);
+		padding: 0.32rem 0.35rem 0.32rem calc(0.8rem + var(--depth, 0) * 0.75rem);
 		border-left: 1.5px solid var(--line);
 		color: var(--muted);
 		line-height: 1.48;
 		text-decoration: none;
 	}
+	.toc-h2 {
+		font-weight: 500;
+	}
+	.toc-children a {
+		font-size: 0.81rem;
+		padding-block: 0.26rem;
+	}
 	a:hover { color: var(--ink); }
 	a[aria-current] {
 		color: var(--accent);
 		border-color: var(--accent);
-		font-weight: 500;
+		font-weight: 600;
 	}
 	@media (max-width: 1119px) {
 		.toc-aside,

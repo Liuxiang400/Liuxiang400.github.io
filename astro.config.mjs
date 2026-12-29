@@ -6,6 +6,7 @@ import { defineConfig } from 'astro/config';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
 import remarkPostText from './src/lib/remark-post-text.mjs';
+import shikiCodeEnhancements from './src/lib/shiki-code-enhancements.mjs';
 
 // https://astro.build/config
 export default defineConfig({
@@ -19,6 +20,7 @@ export default defineConfig({
 		syntaxHighlight: { type: 'shiki', excludeLangs: ['math', 'mermaid'] },
 		shikiConfig: {
 			themes: { light: 'vitesse-light', dark: 'vitesse-dark' },
+			transformers: [shikiCodeEnhancements()],
 		},
 	},
 });

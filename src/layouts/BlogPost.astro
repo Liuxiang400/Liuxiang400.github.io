@@ -67,7 +67,7 @@ const sections = headings.filter(({ depth }) => depth >= 2);
 </SiteLayout>
 
 <style>
-	article { max-width: 45rem; margin-inline: auto; }
+	article { max-width: 40rem; margin-inline: auto; }
 	.post-header {
 		grid-area: title;
 		padding-bottom: 1.5rem;
@@ -106,7 +106,7 @@ const sections = headings.filter(({ depth }) => depth >= 2);
 		.has-toc {
 			display: grid;
 			max-width: none;
-			grid-template-columns: minmax(1rem, 1fr) minmax(0, 45rem) minmax(15.5rem, 1fr);
+			grid-template-columns: minmax(1rem, 1fr) minmax(0, 40rem) minmax(15.5rem, 1fr);
 			grid-template-rows: auto 1fr;
 			grid-template-areas: '. title toc' '. body toc';
 			column-gap: 0;

@@ -4,11 +4,21 @@ import Icon from './Icon.astro';
 
 <template id="code-toolbar">
 	<div class="toolbar">
-		<span class="language"></span>
-		<button type="button" class="copy-btn" aria-label="复制代码">
-			<Icon name="copy" size={14} />
-			<span aria-live="polite">复制</span>
-		</button>
+		<div class="meta-info">
+			<span class="file-slot"></span>
+			<span class="version-slot" hidden></span>
+			<span class="language"></span>
+		</div>
+		<div class="tool-actions">
+			<button type="button" class="tool-btn wrap-btn" aria-pressed="false" title="切换自动折行">
+				<Icon name="wrap" size={14} />
+				<span>折行</span>
+			</button>
+			<button type="button" class="tool-btn copy-btn" aria-label="复制代码">
+				<Icon name="copy" size={14} />
+				<span aria-live="polite">复制</span>
+			</button>
+		</div>
 	</div>
 </template>
 
@@ -53,13 +63,24 @@ import Icon from './Icon.astro';
 	const codeTemplate = document.querySelector<HTMLTemplateElement>('#code-toolbar')!;
 	const plainTemplate = document.querySelector<HTMLTemplateElement>('#plain-copy')!;
 
-	function wireCopy(button: HTMLButtonElement, code: HTMLElement) {
+	function extractCopyText(pre: HTMLElement, code: HTMLElement) {
+		// For inline diff blocks, copy the post-change runnable code (omit removed lines).
+		if (pre.dataset.hasDiff === 'inline') {
+			return [...code.querySelectorAll<HTMLElement>('.line')]
+				.filter((line) => !line.classList.contains('line-del'))
+				.map((line) => line.textContent ?? '')
+				.join('\n');
+		}
+		return code.textContent ?? '';
+	}
+
+	function wireCopy(button: HTMLButtonElement, pre: HTMLElement, code: HTMLElement) {
 		const label = button.querySelector('span')!;
 		let timer: number;
 		button.addEventListener('click', async () => {
 			clearTimeout(timer);
 			try {
-				await navigator.clipboard.writeText(code.textContent ?? '');
+				await navigator.clipboard.writeText(extractCopyText(pre, code));
 				label.textContent = '已复制';
 			} catch {
 				window.getSelection()?.selectAllChildren(code);
@@ -73,21 +94,57 @@ import Icon from './Icon.astro';
 		const code = pre.querySelector('code');
 		if (!code) continue;
 		const lang = (pre.dataset.language || 'plaintext').toLowerCase();
-		const isPlain = lang === 'plaintext' || lang === 'text' || lang === 'txt';
+		const file = pre.dataset.file;
+		const version = pre.dataset.version;
+		const url = pre.dataset.url;
+		const isPlain = (lang === 'plaintext' || lang === 'text' || lang === 'txt') && !file && !version;
 
 		if (isPlain) {
 			const frame = document.createElement('div');
 			frame.className = 'plain-frame';
 			pre.before(frame);
 			frame.append(pre, plainTemplate.content.cloneNode(true));
-			wireCopy(frame.querySelector('button')!, code);
+			wireCopy(frame.querySelector('button')!, pre, code);
 		} else {
 			const frame = document.createElement('div');
 			frame.className = 'code-frame';
 			pre.before(frame);
 			frame.append(codeTemplate.content.cloneNode(true), pre);
-			frame.querySelector('.language')!.textContent = LABELS[lang] ?? lang;
-			wireCopy(frame.querySelector('button')!, code);
+
+			const fileSlot = frame.querySelector<HTMLElement>('.file-slot')!;
+			const versionSlot = frame.querySelector<HTMLElement>('.version-slot')!;
+			const langSlot = frame.querySelector<HTMLElement>('.language')!;
+
+			if (file) {
+				if (url) {
+					const a = document.createElement('a');
+					a.href = url;
+					a.target = '_blank';
+					a.rel = 'noopener noreferrer';
+					a.textContent = file;
+					fileSlot.append(a);
+				} else {
+					fileSlot.textContent = file;
+				}
+			} else {
+				fileSlot.hidden = true;
+			}
+
+			if (version) {
+				versionSlot.textContent = version;
+				versionSlot.hidden = false;
+			}
+
+			langSlot.textContent = LABELS[lang] ?? lang;
+
+			const wrapBtn = frame.querySelector<HTMLButtonElement>('.wrap-btn')!;
+			wrapBtn.setAttribute('aria-pressed', String(pre.classList.contains('is-wrapped')));
+			wrapBtn.addEventListener('click', () => {
+				const wrapped = pre.classList.toggle('is-wrapped');
+				wrapBtn.setAttribute('aria-pressed', String(wrapped));
+			});
+
+			wireCopy(frame.querySelector<HTMLButtonElement>('.copy-btn')!, pre, code);
 		}
 	}
 </script>
@@ -98,7 +155,13 @@ import Icon from './Icon.astro';
 		border-radius: 0.45rem;
 		background: var(--code-surface);
 		overflow: hidden;
-		margin-block: 1.5rem;
+		margin-block: 1.6rem;
+	}
+	@media (min-width: 1120px) {
+		:global(.prose .code-frame) {
+			margin-inline: -1.5rem;
+			width: calc(100% + 3rem);
+		}
 	}
 	:global(.prose .code-frame pre) {
 		margin: 0;
@@ -108,30 +171,75 @@ import Icon from './Icon.astro';
 	}
 	.toolbar {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		padding: 0.32rem 0.55rem 0.32rem 1.15rem;
+		gap: 0.35rem 0.85rem;
+		padding: 0.36rem 0.55rem 0.36rem 1.1rem;
 		border-bottom: 1px solid var(--code-border);
 		background: var(--code-surface);
 		color: var(--muted);
 		font-size: 0.77rem;
 	}
+	.meta-info {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.45rem;
+		min-width: 0;
+	}
+	.file-slot {
+		font: 500 0.78rem var(--mono);
+		color: var(--ink);
+		overflow-wrap: anywhere;
+	}
+	.file-slot :global(a) {
+		color: inherit;
+		text-decoration: none;
+	}
+	.file-slot :global(a:hover) {
+		color: var(--accent);
+		text-decoration: underline;
+	}
+	.version-slot {
+		font: 400 0.73rem var(--mono);
+		color: var(--muted);
+		padding: 0.04rem 0.4rem;
+		border: 1px solid var(--code-border);
+		border-radius: 3px;
+		background: var(--background);
+	}
 	.language {
-		font: 500 0.76rem var(--mono);
+		font: 500 0.74rem var(--mono);
 		color: var(--muted);
 		letter-spacing: 0.01em;
 	}
-	.copy-btn {
+	.meta-info:has(.file-slot:not([hidden])) .language::before {
+		content: '·';
+		margin-right: 0.45rem;
+		opacity: 0.5;
+	}
+	.tool-actions {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
-		padding: 0.28rem 0.55rem;
+		gap: 0.2rem;
+		margin-left: auto;
+	}
+	.tool-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.26rem 0.5rem;
 		border-radius: 0.3rem;
 		color: var(--muted);
-		font-size: 0.76rem;
+		font-size: 0.75rem;
 		transition: color 140ms, background 140ms;
 	}
-	.copy-btn:hover { color: var(--ink); background: var(--line); }
+	.tool-btn:hover { color: var(--ink); background: var(--line); }
+	.wrap-btn[aria-pressed='true'] {
+		color: var(--ink);
+		background: var(--line);
+	}
 
 	:global(.prose .plain-frame) {
 		position: relative;
