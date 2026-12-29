@@ -220,7 +220,16 @@
 				div.style.width = `${((b.end - b.start) / total) * 100}%`;
 				div.title = `${b.label} (t=${b.start}..${b.end})`;
 				const span = document.createElement('span');
-				span.textContent = b.label;
+				// One-tick CPU blocks need a compact label. Keep the full trace on hover.
+				const batch = b.label.match(/B\d+/)?.[0];
+				if (batch && (b.kind === 'sched' || b.kind === 'proc')) {
+					span.textContent = (b.kind === 'sched' ? '调度' : '收尾') + '\n' + batch;
+				} else if (b.kind === 'bubble' && (b.label === 'Bubble' || b.label === 'GPU 空闲气泡')) {
+					span.textContent = '空闲';
+				} else {
+					span.textContent = b.label.replace(' [', '\n[');
+				}
+				div.setAttribute('aria-label', div.title);
 				div.append(span);
 				el.append(div);
 			}
@@ -337,7 +346,6 @@
 		--tone-bubble-line: rgb(140 82 75 / 14%);
 		--tone-bubble-bd: rgb(140 82 75 / 38%);
 
-		margin: 2.25rem 0;
 		padding: 1.5rem 0;
 		border-top: 1px solid var(--line-strong);
 		border-bottom: 1px solid var(--line-strong);
@@ -446,7 +454,8 @@
 		padding-bottom: 0.35rem;
 	}
 	.timeline-grid {
-		min-width: 42rem;
+		min-width: 39rem;
+		padding-inline-end: 1rem;
 	}
 	.ruler {
 		position: relative;
@@ -458,6 +467,7 @@
 	}
 	.ruler :global(span) {
 		position: absolute;
+		white-space: nowrap;
 		transform: translateX(-50%);
 		font-variant-numeric: tabular-nums;
 	}
@@ -498,7 +508,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		padding: 0 0.35rem;
+		padding: 0 0.1rem;
 		font-size: 0.78rem;
 		font-weight: 500;
 		overflow: hidden;
@@ -507,8 +517,9 @@
 		transition: opacity 200ms ease, border-color 180ms ease;
 	}
 	.track :global(.block span) {
-		overflow: hidden;
-		text-overflow: ellipsis;
+		white-space: pre-line;
+		text-align: center;
+		line-height: 1.35;
 	}
 	.track :global(.block.future) { opacity: 0.38; }
 	.track :global(.block.active) {

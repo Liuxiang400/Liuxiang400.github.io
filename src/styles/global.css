@@ -256,27 +256,12 @@ code, pre, kbd { font-family: var(--mono); letter-spacing: 0; }
 	color: var(--ink);
 }
 @media (min-width: 1120px) {
-	.prose :is(.breakout, .mermaid-diagram) {
-		margin-inline: -2rem;
-		width: calc(100% + 4rem);
+	/* Auto width follows the margins. Keep 1.5rem of the TOC's 2.5rem gutter clear. */
+	.prose figure.breakout {
+		margin-inline: -6rem;
 	}
-}
-@media (min-width: 1280px) {
-	.prose :is(.breakout, .mermaid-diagram) {
-		margin-inline: -3.5rem;
-		width: calc(100% + 7rem);
-	}
-}
-@media (min-width: 1400px) {
-	.prose :is(.breakout, .mermaid-diagram) {
-		margin-inline: -5rem;
-		width: calc(100% + 10rem);
-	}
-}
-@media (min-width: 1200px) {
-	[data-toc-open='false'] .prose :is(.breakout, .mermaid-diagram) {
-		margin-inline: -6.5rem;
-		width: calc(100% + 13rem);
+	.has-toc:not([data-toc-open='false']) .prose figure.breakout {
+		margin-inline-end: -1rem;
 	}
 }
 .prose pre {
