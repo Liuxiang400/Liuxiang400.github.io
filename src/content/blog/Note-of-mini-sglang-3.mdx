@@ -1,0 +1,208 @@
+---
+title: 'Mini SGLang 代码阅读笔记（三）'
+description: 'A deep dive into Radix Cache in Mini SGLang, its paged prefix tree implementation, comparison with vLLM APC, and recent KV cache trends.'
+tags: ['SGLang', 'LLM 推理', 'Radix Cache', 'KV Cache']
+series: 'Mini SGLang 源码阅读'
+pubDate: '2026-04-12'
+---
+
+import RadixCacheFigure from '../../components/figures/RadixCacheFigure.astro';
+
+在大模型推理服务中，大量请求之间存在高度重复的提示词前缀——例如相同的 System Prompt、Few-shot 示例、RAG 检索背景文档，特别是 Agent 循环中不断累积的历史上下文。如果每条请求都从头执行一遍 Prefill，不仅会浪费大量算力，还会显著拉高首字延迟（TTFT）。
+
+Mini SGLang 的做法与 SGLang 一脉相承，核心围绕 **Radix Cache（基数树缓存）** 构建。这一篇结合 `python/minisgl/kvcache/` 与 `python/minisgl/scheduler/cache.py` 的源码，梳理它的实现细节，并与 vLLM 的前缀缓存机制以及当前社区演进方向做个对照。
+
+## 简单介绍 radix cache 机制原理
+
+### 为什么用 Radix Tree 管理 KV Cache
+
+本质上，自回归模型中某个位置 $t$ 的 Key/Value 状态只依赖于其前缀 $x_{0:t}$（Causal Attention 的单向依赖）。只要两段请求共享完全一致的 token 前缀，它们在注意力层产生的 KV Tensor 就是完全相同的。
+
+Radix Tree（压缩前缀树 / 基数树）非常适合表达这种关系：
+
+1. **压缩存储路径**：不同于每个节点只存单个字符的普通 Trie，Radix Tree 允许每个节点保存一段连续的 token 序列 `_key` 以及对应的 KV 物理显存索引 `_value`，避免树高过深。
+2. **共享公共前缀与动态分裂**：当新请求只有前一半与已有节点重合时，节点会在分歧处发生分裂（Split），公共前缀留在父节点中供多条分支共同引用，后续不同部分挂到各自子节点下。
+3. **LRU 叶节点驱逐 + 引用计数保护**：正在运行中的请求会沿路径对命中的节点加锁（`ref_count += 1`），保证运行期 KV 不被误删；当请求结束解锁（`ref_count == 0`）后，KV 物理页**不会立即被清零回收**，而是留在树中等待复用。只有当显存吃紧时，才按照最近最少使用（LRU）顺序从**叶子节点**开始由外向内驱逐；如果某个父节点因唯一子节点被删而变成新的空闲叶子，它也会进入可驱逐候选集。
+
+假设只有 A、B 两个请求共享前 768 个 token。系统提示词占 512 个，首轮对话占 256 个。从第二轮提问开始，两条路径分叉，各自保存后续的 KV。
+
+**B 结束后，哪些 KV 可以回收？** 图 1 记录了 B 刚解锁、A 仍在运行的时刻。共享前缀 `[0, 768)` 仍由 A 持有，只有 B 独占的分支降到了 `ref_count = 0`。
+
+<RadixCacheFigure number={1} />
+
+## 给出当前代码实现与解读
+
+Mini SGLang 将前缀缓存的职责清晰地拆分在了两层：
+
+- **`python/minisgl/kvcache/`**：定义底层接口 `BasePrefixCache` / `BaseCacheHandle` / `BaseKVCachePool`（`base.py`），以及 `RadixPrefixCache`（`radix_cache.py`）、`NaivePrefixCache`（`naive_cache.py`）和显存池 `MHAKVCache`（`mha_pool.py`）。
+- **`python/minisgl/scheduler/cache.py`**：由 `CacheManager` 衔接调度器与前缀树，负责页对齐分配、并发插入去重、加解锁和内存回收。
+- **`python/minisgl/kernel/csrc/src/radix.cpp`**：提供 C++ 绑定函数 `fast_compare_key`，用 `std::mismatch` 快速定位两段 1D CPU 整型张量的首个不同位置。
+
+### 1. 树节点与句柄：`RadixTreeNode` 与 `RadixCacheHandle`
+
+先看 `radix_cache.py` 中核心数据结构的设计：
+
+```python title="python/minisgl/kvcache/radix_cache.py" version="mini-sglang@main" url="https://github.com/sgl-project/mini-sglang/blob/main/python/minisgl/kvcache/radix_cache.py" {5-8,22-28}
+class RadixTreeNode:
+    counter: int = 0
+
+    def __init__(self, key_fn: KEY_FN, tic: int | None = None) -> None:
+        self.key_fn = key_fn
+        self.children: Dict[Any, RadixTreeNode] = {}
+        self._parent: RadixTreeNode | None = None
+        self.ref_count: int = 0
+        self.uuid = RadixTreeNode.counter
+        RadixTreeNode.counter += 1
+        self.timestamp = tic or time.monotonic_ns()
+
+        # these fields should be updated later
+        self._key: torch.Tensor
+        self._value: torch.Tensor
+        self._length: int
+
+    def split_at(self, pos: int) -> RadixTreeNode:
+        assert 0 < pos < self.length
+        parent = self.parent
+
+        new_node = RadixTreeNode(self.key_fn, self.timestamp)
+        new_node.set_key_value(self._key[:pos], self._value[:pos])
+        new_node.set_parent(parent)
+        new_node.ref_count = self.ref_count
+
+        self.set_key_value(self._key[pos:], self._value[pos:])
+        self.set_parent(new_node)
+
+        return new_node
+```
+
+几个值得注意的细节：
+
+1. **按 `page_size` 构造子节点索引键**：`key_fn` 由 `_get_key_fn(page_size)` 生成。当 `page_size == 1` 时，直接取首个 token `x[0].item()` 作为字典键；当 `page_size > 1`（比如使用 FlashInfer 或 TRTLLM 后端要求 `page_size` 为 `16/32/64`）时，取首页完整切片 `tuple(x[:page_size].tolist())` 作为键。这也决定了节点分裂与匹配的最小粒度都必须对齐到 `page_size`。
+2. **`split_at(pos)` 保持引用计数一致**：当节点在 `pos` 位置被劈开时，拆分出来的上半截 `new_node` 会继承原节点的 `ref_count` 和 `timestamp`，原节点则保留后半截并重新挂到 `new_node.children` 下。这样无论上层有多少个并发句柄正锁住原节点，祖先链的 `ref_count` 都不会算错。
+3. **`RadixCacheHandle.get_matched_indices()`**：句柄只保存命中的最深节点 `node` 以及匹配长度 `cached_len`。真正需要把 KV 物理地址填进 `page_table` 时，沿 `node.parent` 一路向上回溯收集各段 `_value`，反转后 `torch.cat` 即可拼出完整的物理槽位序列。
+
+### 2. 前缀匹配与分裂：`_tree_walk` 与 `match_prefix`
+
+`RadixPrefixCache` 通过 `_tree_walk` 完成树上检索：
+
+```python title="python/minisgl/kvcache/radix_cache.py" version="mini-sglang@main" url="https://github.com/sgl-project/mini-sglang/blob/main/python/minisgl/kvcache/radix_cache.py" {8,14-16,19-22}
+    def _tree_walk(self, input_ids: torch.Tensor) -> Tuple[RadixTreeNode, int]:
+        prefix_len = 0
+        indice_len = len(input_ids)
+        node = self.root_node
+        tic = time.monotonic_ns()
+
+        while prefix_len < indice_len:
+            child_node = node.children.get(self.key_fn(input_ids[prefix_len:]))
+            if child_node is None:
+                return node, prefix_len
+            node = child_node  # walk to child node
+
+            # NOTE: at least 1 page is matched, so match_len >= page_size
+            match_len = node.get_match_len(input_ids[prefix_len:])
+            match_len = align_down(match_len, self.page_size)
+            prefix_len += match_len
+
+            # need to split the node if not fully matched
+            if match_len != node.length:
+                node = node.split_at(match_len)
+                node.timestamp = tic
+                return node, prefix_len
+
+            # update timestamp for accessed node
+            node.timestamp = tic
+
+        return node, prefix_len
+```
+
+- **为什么至少匹配 1 页**：因为 `children` 的键本身就包含前 `page_size` 个 token，只要命中了子节点，说明至少第一页是完全相等的，所以 `align_down(match_len, self.page_size)` 一定不会退化成 `0`。
+- **调度层为什么少传一个 token**：在 `CacheManager.match_req` 中，调用的是 `self.prefix_cache.match_prefix(req.input_ids[: input_len - 1])`。这是为了防止 100% 命中整条 prompt 时 `extend_len == 0` 导致没有 token 送进模型计算、无法产出第一个采样 logits。
+- **C++ 加速比对**：`node.get_match_len` 底层调用 `minisgl.kernel.fast_compare_key`，直接在 C++ 中对 1D 连续 CPU 张量执行 `std::mismatch`，避免 Python 循环逐元素比对带来的开销。
+
+### 3. 加锁保护与 LRU 驱逐：`lock_handle` 与 `evict`
+
+前缀树同时追踪 `evictable_size`（当前可驱逐的 token 槽位数）和 `protected_size`（被活跃请求锁定的槽位数）：
+
+- **`lock_handle(handle, unlock=False)`**：从 `handle.node` 沿 `parent` 向上走到 `root_node`（`root_node.ref_count` 初始化为 `1`，永远受保护）。加锁时，只有当某个节点的 `ref_count` 从 `0` 变为 `1`，才将其 `node.length` 从 `evictable_size` 扣减并计入 `protected_size`；解锁时则相反，仅在 `ref_count` 降回 `0` 时重新放回 `evictable_size`。
+- **`evict(size)`**：当 `CacheManager._allocate` 发现 `free_slots` 不足时触发。它先收集所有 `ref_count == 0` 的叶子节点，借助 `heapq` 按 `timestamp` 建最小堆（`RadixTreeNode.__lt__` 比较 `timestamp`）：
+  1. 弹出最久未使用的叶子节点，把它的 `node.value` 物理页索引收集起来归还显存池，并从父节点 `children` 中删掉。
+  2. 如果父节点因此变成新叶子且 `parent.ref_count == 0`，就把它也压进堆中，继续向根部逐层释放，直到累计释放量 `evicted_size >= size`。
+
+### 4. 插入与并发去重：`insert_prefix` 与 `CacheManager.cache_req`
+
+在分布式或连续批处理中，经常出现一个微妙的竞态场景：**请求 A 和请求 B 几乎同时带着相同前缀到达**。请求 A 做 `match_req` 时树里还没有这个前缀，于是它自己分配了物理页去算 Prefill；但在请求 A 算完准备入树之前，请求 B 已经先把同一前缀插进树里了。
+
+Mini SGLang 在 `CacheManager.cache_req` 中非常优雅地处理了这种重复分配问题：
+
+```python title="python/minisgl/scheduler/cache.py" version="mini-sglang@main" url="https://github.com/sgl-project/mini-sglang/blob/main/python/minisgl/scheduler/cache.py" {15-24}
+    def cache_req(self, req: Req, *, finished: bool) -> None:
+        # [0, req.cached_len)                       This part is valid for attention kernel read/write.
+        # [0, old_handle.cached_len)                This part is in the prefix cache before prefill.
+        # [old_handle.cached_len, req.cached_len)   This part is allocated by cache manager for this request.
+        # ================================== allocated cache region ==================================
+        # [old_handle.cached_len, cached_len)       This part was not in the prefix cache when prefill,
+        #                                           but later cached by other requests.
+        #                                           We must free them to avoid memory leak.
+        # [cached_len, new_handle.cached_len)       This part is newly inserted into the prefix cache.
+        # [new_handle.cached_len, req.cached_len)   This part is tailing part that can not inserted into the prefix cache.
+        #                                           We should free it if the request has finished.
+        insert_ids = req.input_ids[: req.cached_len]
+        page_indices = self.page_table[req.table_idx, : req.cached_len]
+        old_handle = req.cache_handle
+        cached_len, new_handle = self.prefix_cache.insert_prefix(insert_ids, page_indices)
+        # unlock until all operations on handle is done
+        self.unlock(old_handle)
+        # this part is already in the prefix cache, free it
+        self._free(page_indices[old_handle.cached_len : cached_len])
+        if finished:  # this tail part should be freed
+            self._free(page_indices[new_handle.cached_len :])
+        else:  # keep the tail part, update the handle
+            req.cache_handle = new_handle
+            self.lock(new_handle)
+```
+
+上面这段代码把整个 `[0, req.cached_len)` 区间分成了四段：
+
+1. `[0, old_handle.cached_len)`：Prefill 前就已经命中并复用的前缀，原本就在树里。
+2. `[old_handle.cached_len, cached_len)`：**被并发请求抢先缓存的重复区间**。`insert_prefix` 先走一遍 `_tree_walk`，发现 `prefix_len`（即返回的 `cached_len`）已经大于 `old_handle.cached_len`，说明中途有别的请求把这段插进去了，于是立即调用 `self._free(...)` 把当前请求自己多分配的物理页还回池里，彻底杜绝显存泄漏。
+3. `[cached_len, new_handle.cached_len)`：`insert_prefix` 按 `align_down(..., page_size)` 新建叶子节点插入树的整页部分。
+4. `[new_handle.cached_len, req.cached_len)`：不足一页的尾部零头（tail）。如果请求已经彻底结束（`finished=True`），零头无法入树复用，直接释放；如果只是刚做完 Prefill 还要继续 Decode（`finished=False`），则保留零头供后续 Attention 读取，并把 `req.cache_handle` 替换成 `new_handle` 后立刻加锁。
+
+注意释放顺序：先 `self.unlock(old_handle)` 再按切片 `_free`，而且在 `_process_last_data` 的 `with self.cache_manager.lazy_free_region():` 作用域内，`_free` 只是把 `indices[::page_size]` 暂存进 `lazy_free_list`，退出区域后再统一拼接回 `free_slots`。
+
+## 与 vllm 对比
+
+在开源大模型推理引擎中，**vLLM 的 Automatic Prefix Caching（APC）** 与 **SGLang / Mini-SGLang 的 Radix Cache** 是解决前缀复用的两条代表性路线。两者的目标完全一致（减少重复 Prefill、复用 KV Cache 物理页），但底层数据结构与工程取舍差异很大。
+
+### 核心机制对比
+
+| 维度 | Mini-SGLang / SGLang（Radix Cache） | vLLM（Automatic Prefix Caching, APC） |
+| :--- | :--- | :--- |
+| **核心数据结构** | 压缩前缀树（Radix Tree） | 链式哈希表（Block Hash Table） |
+| **索引方式** | 沿前缀树 `_tree_walk` 逐节点匹配，按需 `split_at` | 将前缀切为固定 Block，用 `hash(parent_hash, block_tokens)` 在全局哈希表中 $O(1)$ 查表 |
+| **最小复用粒度** | 理论可到 Token 级（`page_size = 1`）；受后端约束时按 `page_size` 向下对齐 | 严格固定为 PagedAttention 的 Block Size（常见为 16 或 32 tokens） |
+| **多分支拓扑感知** | 原生树结构，天然保留对话分叉、Tree-of-Thought 与历史引用关系 | 扁平哈希映射，逻辑上不显式维护“谁是谁的分支”，依赖链式哈希隐式关联前缀 |
+| **淘汰策略** | 从 `ref_count == 0` 的叶子节点按 LRU 逐层淘汰 | 对 `ref_count == 0` 的空闲物理 Block 维护 LRU 驱逐队列 |
+| **实现复杂度** | 需维护树拓扑、节点分裂、指针回溯与子树引用计数 | 结构扁平简单，与物理块分配器高度融合，并发推理与状态维护更容易 |
+
+### 工程权衡分析
+
+1. **为什么 Mini-SGLang 也要做 `page_size` 对齐？**
+   在早期的 SGLang 论文实现中，RadixAttention 可以做到 `page_size = 1` 的任意单 token 级匹配；但在工程实践中，像 `trtllm` 这类高性能 Attention Backend 只支持 `16 / 32 / 64` 等块大小（`engine.py` 中会强制覆盖 `page_size`）。因此在 Mini-SGLang 里可以看到 `RadixPrefixCache` 通过 `align_down(..., self.page_size)` 把匹配和插入对齐到页边界，实际上是在**树结构**与 **Paged Kernel 硬件对齐**之间做了统一。
+2. **哈希碰撞与树遍历开销**：
+   vLLM APC 用链式哈希把整块 token 映射成整数键，匹配一段长前缀只需若干次 $O(1)$ 哈希查找，不需要在树节点分裂时重新维护父子指针；不过遇到多轮对话频繁在任意位置分叉、或者需要在调度层感知前缀命中长度来重排请求顺序（Cache-Aware Scheduling）时，Radix Tree 能更直观地反映整棵树上的共享热度和分叉结构。
+3. **重复分配的处理方式**：
+   vLLM APC 可以在调度分配 Block 时就根据 Block Hash 发现共享块并直接增加引用计数；而 Mini-SGLang 则是先在 `PrefillAdder` 中按 `match_req` 命中旧前缀、计算完新增区间后再在 `cache_req` 里用 `insert_prefix` 检查并释放并发抢先插入的重复页，逻辑集中且易于阅读。
+
+## 当前趋势
+
+随着推理负载从单轮问答转向 **多轮 Agent、Tool Use、长上下文 RAG 与代码助手**，Prefill 阶段往往占到整个集群算力消耗的绝大部分，Prefix Caching 也正在向以下几个方向演进：
+
+1. **多级分层缓存（Hierarchical KV Cache / HiCache）**
+   单机 GPU 显存（HBM）非常昂贵且容量受限，Agent 长会话很快就会把 HBM 填满导致频繁驱逐。当前主流做法（例如 SGLang 的 **HiCache** 以及 vLLM 的 **LMCache / KVConnector**）都在把前缀树或哈希块延伸到 **Host 内存（DRAM）、本地 NVMe SSD 乃至分布式 KV 存储**（如 DeepSeek 3FS、Mooncake、NIXL）。有意思的是，在 Mini-SGLang 源码里已经可以看到预留的扩展点——`base.py` 的 `MatchResult` 中就写着 `# TODO: support HiCache`，`prefill.py` 的 `_try_allocate_one` 也标注了 `# TODO: consider host cache match case`。
+2. **Prefill-Decode 分离（PD Disaggregation）与跨实例 KV 路由**
+   在大规模集群中，Prefill 节点和 Decode 节点逐步解耦，算力密集型 Prefill 与访存密集型 Decode 各自独立扩缩容。配合 **Cache-Aware Load Balancing**（缓存感知负载均衡），网关会优先把请求路由到已经缓存了对应系统提示词或上下文前缀的 Prefill 实例；若命中跨节点的持久化存储，则直接通过 RDMA / NIXL 拉取 KV Block 而无需重算。
+3. **混合架构与非连续片段复用**
+   传统 Radix Cache 依赖“严格连续前缀”和“Attention KV 按 token 切片即有效”的前提，但两类新需求正在打破这个假设：
+   - **混合注意力 / 状态空间模型（如 Mamba、DeltaNet 等线性注意力与传统 Attention 混用）**：循环状态（Recurrent State）是随序列推进不断压缩更新的，无法像 KV Cache 那样任意截断或倒回某个中间 token，这催生了针对混合模型的**检查点状态快照**与稀疏缓存策略。
+   - **RAG 跨文档位置独立复用（Position-Independent Caching）**：在检索增强场景下，同一批文档片段在不同请求中排列顺序可能变化，不再满足严格的前缀一致。以 **CacheBlend** 为代表的方案允许复用非前缀位置的 KV，仅对少数受位置编码与交叉注意力影响较大的 token 做选择性重算，进一步突破严格前缀匹配的天花板。

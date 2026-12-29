@@ -1,0 +1,166 @@
+---
+import InkNote from './InkNote.astro';
+import PaperFigure from './PaperFigure.astro';
+import SketchOutline from './SketchOutline.astro';
+
+interface Props { number: number }
+---
+
+<PaperFigure
+	number={Astro.props.number}
+	title="Radix Cache"
+	context="A 仍在运行，B 已结束"
+	description="两条路径共享系统提示词 [0, 512) 和首轮对话 [512, 768)。A 的分支 [768, 896) 引用计数为 1。B 的分支 [768, 1024) 引用计数为 0，仍可复用。"
+	caption="A 仍在使用共享前缀。显存紧张时，只有 B 的空闲叶节点可以参与 LRU 驱逐。"
+>
+	<div class="tree">
+		<div class="prefix">
+			<div class="brace">
+				共享前缀 · 768 tokens
+				<svg viewBox="0 0 300 10" preserveAspectRatio="none" aria-hidden="true">
+					<path d="M1 9 L0 2 Q126 0 299 2 L300 9" />
+				</svg>
+			</div>
+			<div class="root">
+				<svg viewBox="0 0 26 10" preserveAspectRatio="none" aria-hidden="true">
+					<path d="M5 5 Q14 4 26 5" /><circle cx="5" cy="5" r="3" />
+				</svg>
+				<span>root</span>
+			</div>
+			<div class="segments">
+				<SketchOutline />
+				<div>System prompt<span>[0, 512)</span></div>
+				<div>
+					<svg class="split" viewBox="0 0 5 58" preserveAspectRatio="none" aria-hidden="true">
+						<path d="M2 0 Q4 30 2 58" />
+					</svg>
+					首轮对话<span>[512, 768)</span>
+				</div>
+			</div>
+		</div>
+		<svg class="fork" viewBox="0 0 64 100" preserveAspectRatio="none" aria-hidden="true">
+			<path d="M0 50 Q12 49 20 50" />
+			<path class="blue" d="M20 50 Q23 3 64 0" />
+			<path class="dashed" d="M20 50 Q24 98 64 100" />
+			<circle cx="20" cy="50" r="3" />
+		</svg>
+		<svg class="fork-mobile" viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true">
+			<path d="M100 0 L100 12" />
+			<path class="blue" d="M100 12 C72 12 0 8 0 44" />
+			<path class="dashed" d="M100 12 C128 12 200 8 200 44" />
+			<circle cx="100" cy="12" r="3" />
+		</svg>
+		<div class="branches">
+			<div class="branch active">
+				<SketchOutline flip />
+				<div>A 运行中</div>
+				<span>[768, 896)</span><span>ref = 1</span>
+			</div>
+			<div class="branch idle">
+				<SketchOutline dashed />
+				<div><InkNote>B 可驱逐</InkNote></div>
+				<span>[768, 1024)</span><span>ref = 0</span>
+			</div>
+		</div>
+		<div class="note">
+			<span>已解锁，仍可复用</span>
+			<svg viewBox="0 0 170 40" preserveAspectRatio="none" aria-hidden="true">
+				<path d="M2 30 C96 48 96 5 165 6 M155 1 L166 6 L155 12" />
+			</svg>
+		</div>
+	</div>
+</PaperFigure>
+
+<style>
+	.tree {
+		display: grid;
+		grid-template-columns: 3fr 4rem 2fr;
+		align-items: center;
+		position: relative;
+		padding: 0.4rem 0.25rem;
+		color: var(--pen);
+	}
+	svg { display: block; overflow: visible; }
+	path {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		vector-effect: non-scaling-stroke;
+	}
+	circle { fill: var(--ink); }
+	.prefix { position: relative; margin-left: 2.4rem; }
+	.brace { position: absolute; inset: auto 0 calc(100% + 0.75rem); }
+	.brace svg { width: 100%; height: 0.55rem; margin-top: 0.3rem; }
+	.root {
+		position: absolute;
+		right: 100%;
+		top: calc(50% - 5px);
+		color: var(--ink);
+		width: 2.4rem;
+		text-align: left;
+		font: 0.8125rem/2 var(--mono);
+		white-space: nowrap;
+	}
+	.root svg { height: 10px; width: 100%; }
+	.segments, .branch {
+		position: relative;
+		isolation: isolate;
+		padding-block: 0.5rem;
+		font-weight: 600;
+	}
+	.segments {
+		--box-fill: var(--wash);
+		display: grid;
+		grid-template-columns: 1.55fr minmax(7rem, 1fr);
+	}
+	.segments > div { position: relative; }
+	.split { position: absolute; left: -2px; width: 5px; height: calc(100% + 1rem); top: -0.5rem; }
+	.segments span, .branch > span {
+		font: 0.875rem/1.6 var(--mono);
+		white-space: nowrap;
+	}
+	.segments span { display: block; }
+	.fork { width: 100%; height: calc(50% + 1rem); color: var(--ink); }
+	.fork-mobile { display: none; }
+	.blue { color: var(--pen); stroke-width: 1.8; }
+	.dashed { color: var(--rule); stroke-dasharray: 5 4; }
+	.branches { display: grid; gap: 2rem; grid-template-rows: 1fr 1fr; }
+	.branch {
+		display: flex;
+		flex-wrap: wrap;
+		align-content: center;
+		justify-content: center;
+		column-gap: 0.8rem;
+	}
+	.branch > div { width: 100%; margin-bottom: 0.3rem; }
+	.active > span { color: var(--ink); }
+	.idle { color: var(--rule); }
+	.idle :global(.ink) { color: var(--ink); font-weight: 600; }
+	.idle :global(.ink svg) { color: var(--pen); bottom: -0.18rem; }
+	.note {
+		position: absolute;
+		display: flex;
+		align-items: flex-end;
+		bottom: 0.25rem;
+		left: 8%;
+		width: 51%;
+		gap: 0.6rem;
+	}
+	.note span { white-space: nowrap; transform: rotate(-3deg); }
+	.note svg { width: 100%; min-width: 0; height: 2.4rem; flex-shrink: 1; }
+	@container (max-width: 35rem) {
+		.tree { grid-template-columns: 100%; padding-top: 3.3rem; }
+		.prefix { margin-left: 0; }
+		.root, .fork { display: none; }
+		.fork-mobile { display: block; height: 2.75rem; width: calc(50% + 0.5rem); margin: auto; }
+		.branches { grid-template-columns: 1fr 1fr; grid-template-rows: auto; gap: 1rem; }
+		.branch { flex-direction: column; }
+		.note { position: static; width: auto; margin: 0.6rem auto 0; }
+		.note svg { width: 3rem; height: 1.75rem; }
+	}
+	@container (max-width: 20rem) {
+		.segments { font-size: 0.9375rem; }
+		.segments span, .branch > span { font-size: 0.8125rem; }
+	}
+</style>
