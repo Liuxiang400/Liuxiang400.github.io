@@ -1,0 +1,45 @@
+---
+import { GISCUS } from '../consts';
+---
+
+<section id="comments" aria-label="文章评论">
+	<h2>评论</h2>
+	<div class="giscus"
+		data-repo={GISCUS.repo}
+		data-repo-id={GISCUS.repoId}
+		data-category={GISCUS.category}
+		data-category-id={GISCUS.categoryId}
+	></div>
+</section>
+
+<script>
+	const comments = document.querySelector<HTMLElement>('#comments .giscus');
+	if (comments) {
+		const origin = 'https://giscus.app';
+		const theme = () => document.documentElement.dataset.theme || 'light';
+		const script = document.createElement('script');
+		script.src = origin + '/client.js';
+		script.async = true;
+		script.crossOrigin = 'anonymous';
+		Object.assign(script.dataset, comments.dataset, {
+			mapping: 'pathname',
+			strict: '1',
+			reactionsEnabled: '1',
+			lang: 'zh-CN',
+			loading: 'lazy',
+			theme: theme(),
+		});
+		comments.append(script);
+		new MutationObserver(() => {
+			script.dataset.theme = theme();
+			comments.querySelector('iframe')?.contentWindow?.postMessage(
+				{ giscus: { setConfig: { theme: theme() } } }, origin,
+			);
+		}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+	}
+</script>
+
+<style>
+	section { margin-top: 3rem; }
+	h2 { margin-bottom: 1rem; }
+</style>

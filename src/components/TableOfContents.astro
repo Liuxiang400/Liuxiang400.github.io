@@ -1,0 +1,208 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Icon from './Icon.astro';
+
+interface Props {
+	headings: MarkdownHeading[];
+}
+const { headings } = Astro.props;
+---
+
+<aside class="toc-aside" id="toc" data-open="true" aria-label="文章目录">
+	<button
+		type="button"
+		class="toc-toggle"
+		aria-expanded="true"
+		aria-controls="toc-nav"
+		aria-label="收起目录"
+		title="收起目录"
+	>
+		<Icon name="list" size={16} />
+		<span class="toc-chevron"><Icon name="chevron" size={14} /></span>
+	</button>
+	<nav id="toc-nav" aria-label="文章目录导航">
+		{headings.map(({ slug, text, depth }) => (
+			<a href={`#${slug}`} style={`--depth:${depth - 2}`}>{text}</a>
+		))}
+	</nav>
+</aside>
+
+<script>
+	const aside = document.querySelector<HTMLElement>('#toc');
+	const article = document.querySelector<HTMLElement>('[data-post-article]');
+	if (aside) {
+		const wide = matchMedia('(min-width: 1120px)');
+		const toggle = aside.querySelector<HTMLButtonElement>('.toc-toggle')!;
+		const list = aside.querySelector<HTMLElement>('#toc-nav')!;
+		const sections = [...list.querySelectorAll('a')].flatMap((link) => {
+			const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+			return heading ? [{ link, heading }] : [];
+		});
+
+		function readPref(): boolean | null {
+			try {
+				const saved = localStorage.getItem('toc-open');
+				if (saved === 'true') return true;
+				if (saved === 'false') return false;
+			} catch {}
+			return null;
+		}
+
+		function setOpen(open: boolean, persist = false) {
+			aside!.dataset.open = String(open);
+			toggle.setAttribute('aria-expanded', String(open));
+			const label = open ? '收起目录' : '展开目录';
+			toggle.setAttribute('aria-label', label);
+			toggle.title = label;
+			list.hidden = !open;
+			if (article) article.dataset.tocOpen = String(open);
+			if (persist && wide.matches) {
+				try { localStorage.setItem('toc-open', String(open)); } catch {}
+			}
+		}
+
+		function syncForViewport() {
+			if (wide.matches) {
+				const pref = readPref();
+				setOpen(pref ?? true, false);
+			} else {
+				setOpen(false, false);
+			}
+		}
+
+		syncForViewport();
+		wide.addEventListener('change', syncForViewport);
+		toggle.addEventListener('click', () => {
+			const next = aside.dataset.open !== 'true';
+			setOpen(next, true);
+		});
+
+		let current: HTMLAnchorElement | undefined;
+		function select(active?: HTMLAnchorElement) {
+			if (!active || active === current) return;
+			current?.removeAttribute('aria-current');
+			current = active;
+			current.setAttribute('aria-current', 'location');
+			if (wide.matches && aside?.dataset.open === 'true') {
+				const offset = active.offsetTop - list.scrollTop;
+				if (offset < 0 || offset + active.offsetHeight > list.clientHeight) {
+					list.scrollTop = active.offsetTop - list.clientHeight / 2;
+				}
+			}
+		}
+
+		function update() {
+			const top = Math.min(120, window.innerHeight * 0.2);
+			let start = 0;
+			let end = sections.length;
+			while (start < end) {
+				const mid = Math.floor((start + end) / 2);
+				if (sections[mid].heading.getBoundingClientRect().top <= top) start = mid + 1;
+				else end = mid;
+			}
+			select(sections[Math.max(0, start - 1)]?.link);
+		}
+
+		list.addEventListener('click', (event) => {
+			const link = event.target instanceof Element && event.target.closest('a');
+			if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+			select(link);
+			if (!wide.matches) setOpen(false, false);
+		});
+		window.addEventListener('hashchange', update);
+		window.addEventListener('scroll', update, { passive: true });
+		window.addEventListener('resize', update);
+		window.addEventListener('pageshow', update);
+		update();
+	}
+</script>
+
+<style>
+	.toc-aside {
+		grid-area: toc;
+		align-self: start;
+		justify-self: end;
+		position: sticky;
+		top: 2rem;
+		width: min(13.5rem, calc(100% - 2.5rem));
+		margin-left: 2.5rem;
+		font-size: 0.84rem;
+	}
+	.toc-aside[data-open='false'] {
+		width: auto;
+	}
+	.toc-toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.35rem 0.48rem;
+		border: 1px solid transparent;
+		border-radius: 0.35rem;
+		color: var(--muted);
+		transition: color 150ms, border-color 150ms, background 150ms;
+	}
+	.toc-aside[data-open='false'] .toc-toggle {
+		border-color: var(--line);
+		background: var(--background);
+	}
+	.toc-toggle:hover {
+		color: var(--ink);
+		border-color: var(--line-strong);
+		background: var(--subtle);
+	}
+	.toc-chevron {
+		display: inline-flex;
+		transition: transform 160ms ease;
+	}
+	.toc-aside[data-open='true'] .toc-chevron {
+		transform: rotate(180deg);
+	}
+	nav {
+		position: relative;
+		margin-top: 0.45rem;
+		max-height: calc(100dvh - 7.5rem);
+		overflow-y: auto;
+		scrollbar-width: thin;
+		scrollbar-color: var(--line) transparent;
+	}
+	nav[hidden] { display: none; }
+	a {
+		display: block;
+		padding: 0.32rem 0.35rem 0.32rem calc(0.8rem + var(--depth) * 0.75rem);
+		border-left: 1.5px solid var(--line);
+		color: var(--muted);
+		line-height: 1.48;
+		text-decoration: none;
+	}
+	a:hover { color: var(--ink); }
+	a[aria-current] {
+		color: var(--accent);
+		border-color: var(--accent);
+		font-weight: 500;
+	}
+	@media (max-width: 1119px) {
+		.toc-aside,
+		.toc-aside[data-open='false'] {
+			position: static;
+			justify-self: stretch;
+			width: 100%;
+			margin: 0 0 1.75rem;
+			border: 1px solid var(--line);
+			border-radius: 0.45rem;
+			background: var(--subtle);
+			padding: 0.25rem 0.85rem;
+		}
+		.toc-aside[data-open='false'] .toc-toggle,
+		.toc-toggle {
+			display: flex;
+			justify-content: space-between;
+			width: 100%;
+			border: 0;
+			background: transparent;
+			padding: 0.4rem 0;
+		}
+		.toc-toggle:hover { background: transparent; border-color: transparent; }
+		nav { max-height: 46dvh; margin-bottom: 0.55rem; }
+		a { padding-block: 0.45rem; }
+	}
+</style>

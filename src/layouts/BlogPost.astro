@@ -1,206 +1,115 @@
 ---
-import { Image } from 'astro:assets';
-import type { CollectionEntry } from 'astro:content';
-import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
+import type { MarkdownHeading } from 'astro';
+import 'katex/dist/katex.min.css';
+import CodeBlocks from '../components/CodeBlocks.astro';
 import FormattedDate from '../components/FormattedDate.astro';
-import Header from '../components/Header.astro';
+import Giscus from '../components/Giscus.astro';
+import Mermaid from '../components/Mermaid.astro';
+import PostNavigation from '../components/PostNavigation.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import TagList from '../components/TagList.astro';
+import { GISCUS } from '../consts';
+import type { Post, PostLink, readingStats } from '../lib/posts';
+import SiteLayout from './SiteLayout.astro';
 
-type Props = CollectionEntry<'blog'>['data'];
+interface Props {
+	post: Post;
+	headings: MarkdownHeading[];
+	stats: ReturnType<typeof readingStats>;
+	hasMermaid: boolean;
+	previous?: PostLink;
+	next?: PostLink;
+	seriesPosts?: PostLink[];
+}
 
-const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
+const { post, headings, stats, hasMermaid, ...navigation } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, tags, series } = post.data;
+const sections = headings.filter(({ depth }) => depth >= 2);
 ---
 
-<html lang="en">
-	<head>
-		<BaseHead title={title} description={description} />
-		<!-- KaTeX CSS -->
-		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-		<style>
-			main {
-				width: calc(100% - 2em);
-				max-width: 100%;
-				margin: 0;
-			}
-			.hero-image {
-				width: 100%;
-			}
-			.hero-image img {
-				display: block;
-				margin: 0 auto;
-				border-radius: 12px;
-				box-shadow: var(--box-shadow);
-			}
-			.prose {
-				width: 720px;
-				max-width: calc(100% - 2em);
-				margin: auto;
-				padding: 1em;
-				color: rgb(var(--gray-dark));
-			}
-			.title {
-				margin-bottom: 1em;
-				padding: 1em 0;
-				text-align: center;
-				line-height: 1;
-			}
-			.title h1 {
-				margin: 0 0 0.5em 0;
-			}
-			.date {
-				margin-bottom: 0.5em;
-				color: rgb(var(--gray));
-			}
-			.last-updated-on {
-				font-style: italic;
-			}
+<SiteLayout
+	title={title}
+	description={description}
+	image={heroImage}
+	type="article"
+	pubDate={pubDate}
+	updatedDate={updatedDate}
+	wide={sections.length > 0}
+>
+	<article class:list={{ 'has-toc': sections.length > 0 }} data-post-article>
+		<header class="post-header">
+			{series && <p class="eyebrow">{series}</p>}
+			<h1>{title}</h1>
+			<div class="meta">
+				<FormattedDate date={pubDate} />
+				{updatedDate && (
+					<>
+						<span class="sep" aria-hidden="true">·</span>
+						<span>更新于 <FormattedDate date={updatedDate} /></span>
+					</>
+				)}
+				<span class="sep" aria-hidden="true">·</span>
+				<span>{stats.count.toLocaleString('zh-CN')} 字</span>
+				<span class="sep" aria-hidden="true">·</span>
+				<span>预计阅读 {stats.minutes} 分钟</span>
+			</div>
+			<TagList tags={tags} />
+		</header>
+		{sections.length > 0 && <TableOfContents headings={sections} />}
+		<div class="content">
+			<div class="prose"><slot /></div>
+			<CodeBlocks />
+			{hasMermaid && <Mermaid />}
+			<PostNavigation id={post.id} series={series} {...navigation} />
+			{GISCUS.repoId && GISCUS.categoryId && <Giscus />}
+		</div>
+	</article>
+</SiteLayout>
 
-			/* Math formula styling */
-			.katex-display {
-				margin: 1.5em 0;
-				overflow-x: auto;
-				overflow-y: hidden;
-			}
-
-			.katex-display > .katex {
-				text-align: center;
-			}
-
-			.katex {
-				font-size: 1.1em;
-			}
-		</style>
-	</head>
-
-	<body>
-		<Header />
-		<main>
-			<article>
-				<div class="hero-image">
-					{heroImage && <Image width={680} height={340} src={heroImage} alt="" />}
-				</div>
-				<div class="prose">
-					<div class="title">
-						<div class="date">
-							<FormattedDate date={pubDate} />
-							{
-								updatedDate && (
-									<div class="last-updated-on">
-										Last updated on <FormattedDate date={updatedDate} />
-									</div>
-								)
-							}
-						</div>
-						<h1>{title}</h1>
-						<hr />
-					</div>
-					<slot />
-				</div>
-			</article>
-		</main>
-		<Footer />
-	</body>
-
-	<!-- KaTeX JS -->
-	<script is:inline>
-		// Load KaTeX from CDN
-		(function() {
-			const katexCss = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css';
-			const katexJs = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js';
-
-			// Load CSS
-			if (!document.querySelector(`link[href="${katexCss}"]`)) {
-				const link = document.createElement('link');
-				link.rel = 'stylesheet';
-				link.href = katexCss;
-				document.head.appendChild(link);
-			}
-
-			// Load and render math
-			function loadAndRender() {
-				const script = document.createElement('script');
-				script.src = katexJs;
-				script.onload = function() {
-					renderMath();
-					// Re-render on page navigation
-					document.addEventListener('astro:page-load', renderMath);
-				};
-				document.head.appendChild(script);
-			}
-
-			// Auto-render math in the page
-			function renderMath() {
-				if (typeof katex === 'undefined') return;
-
-				// Find all text nodes that might contain math
-				const walker = document.createTreeWalker(
-					document.querySelector('.prose') || document.body,
-					NodeFilter.SHOW_TEXT,
-					null
-				);
-
-				const textNodes = [];
-				let node;
-				while (node = walker.nextNode()) {
-					// Skip if parent is already processed or is a script/style element
-					const parent = node.parentElement;
-					if (parent && (
-						parent.tagName === 'SCRIPT' ||
-						parent.tagName === 'STYLE' ||
-						parent.classList.contains('katex')
-					)) {
-						continue;
-					}
-					textNodes.push(node);
-				}
-
-				// Process each text node
-				textNodes.forEach(node => {
-					const text = node.textContent;
-					if (!text || !text.includes('$')) return;
-
-					const parent = node.parentElement;
-					if (!parent) return;
-
-					// Replace inline math: $...$
-					const inlineRegex = /\$([^$\n]+?)\$/g;
-					// Replace display math: $$...$$
-					const displayRegex = /\$\$([^$]+?)\$\$/g;
-
-					let html = text
-						.replace(displayRegex, (match, formula) => {
-							try {
-								return katex.renderToString(formula.trim(), {
-									displayMode: true,
-									throwOnError: false
-								});
-							} catch (e) {
-								console.warn('Failed to render display math:', formula, e);
-								return match;
-							}
-						})
-						.replace(inlineRegex, (match, formula) => {
-							try {
-								return katex.renderToString(formula.trim(), {
-									displayMode: false,
-									throwOnError: false
-								});
-							} catch (e) {
-								console.warn('Failed to render inline math:', formula, e);
-								return match;
-							}
-						});
-
-					if (html !== text) {
-						const span = document.createElement('span');
-						span.innerHTML = html;
-						parent.replaceChild(span, node);
-					}
-				});
-			}
-
-			// Start loading
-			loadAndRender();
-		})();
-	</script>
-</html>
+<style>
+	article { max-width: 45rem; margin-inline: auto; }
+	.post-header {
+		grid-area: title;
+		padding-bottom: 1.5rem;
+		margin-bottom: 2rem;
+		border-bottom: 1px solid var(--line);
+	}
+	.content { grid-area: body; min-width: 0; }
+	.eyebrow {
+		margin-bottom: 0.45rem;
+		color: var(--accent);
+		font-size: 0.85rem;
+		font-weight: 600;
+		letter-spacing: 0.01em;
+	}
+	h1 {
+		font-size: clamp(1.65rem, 3.2vw, 2.15rem);
+		line-height: 1.32;
+		word-break: keep-all;
+		text-wrap: balance;
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.45rem;
+		color: var(--muted);
+		font-size: 0.88rem;
+		font-variant-numeric: tabular-nums;
+		margin: 0.75rem 0 0.95rem;
+	}
+	.sep { opacity: 0.5; }
+	@media (max-width: 460px) {
+		.meta { font-size: 0.84rem; }
+	}
+	@media (min-width: 1120px) {
+		.has-toc {
+			display: grid;
+			max-width: none;
+			grid-template-columns: minmax(1rem, 1fr) minmax(0, 45rem) minmax(15.5rem, 1fr);
+			grid-template-rows: auto 1fr;
+			grid-template-areas: '. title toc' '. body toc';
+			column-gap: 0;
+		}
+	}
+</style>

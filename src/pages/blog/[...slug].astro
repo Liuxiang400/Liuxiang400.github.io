@@ -1,20 +1,42 @@
 ---
-import { type CollectionEntry, getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 import BlogPost from '../../layouts/BlogPost.astro';
+import { getPublishedPosts, readingStats, type Post, type PostLink } from '../../lib/posts';
 
 export async function getStaticPaths() {
-	const posts = await getCollection('blog');
-	return posts.map((post) => ({
+	const posts = await getPublishedPosts();
+	const links = posts.map(({ id, data }) => ({ id, title: data.title }));
+	const series = new Map<string, PostLink[]>();
+	// Archive order is newest first. Read a series in publication order.
+	for (let i = posts.length - 1; i >= 0; i--) {
+		const name = posts[i].data.series;
+		if (!name) continue;
+		if (!series.has(name)) series.set(name, []);
+		series.get(name)!.push(links[i]);
+	}
+
+	return posts.map((post, index) => ({
 		params: { slug: post.id },
-		props: post,
+		props: {
+			post,
+			previous: links[index + 1],
+			next: links[index - 1],
+			seriesPosts: post.data.series ? series.get(post.data.series) : undefined,
+		},
 	}));
 }
-type Props = CollectionEntry<'blog'>;
 
-const post = Astro.props;
-const { Content } = await render(post);
+interface Props {
+	post: Post;
+	previous?: PostLink;
+	next?: PostLink;
+	seriesPosts?: PostLink[];
+}
+const { post, ...navigation } = Astro.props;
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
+const stats = readingStats(remarkPluginFrontmatter.plainText);
 ---
 
-<BlogPost {...post.data}>
+<BlogPost post={post} headings={headings} stats={stats} hasMermaid={remarkPluginFrontmatter.hasMermaid} {...navigation}>
 	<Content />
 </BlogPost>

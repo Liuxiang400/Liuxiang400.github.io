@@ -1,0 +1,85 @@
+---
+import type { PostLink } from '../lib/posts';
+
+interface Props {
+	id: string;
+	previous?: PostLink;
+	next?: PostLink;
+	series?: string;
+	seriesPosts?: PostLink[];
+}
+const { id, previous, next, series, seriesPosts } = Astro.props;
+---
+
+{series && seriesPosts?.length && (
+	<nav class="series" aria-label="同系列文章目录">
+		<h2>同系列文章目录</h2>
+		<p>{series}</p>
+		<ol>
+			{seriesPosts.map((entry) => (
+				<li>
+					{entry.id === id ? (
+						<span aria-current="page">{entry.title}（本文）</span>
+					) : (
+						<a href={`/blog/${entry.id}/`}>{entry.title}</a>
+					)}
+				</li>
+			))}
+		</ol>
+	</nav>
+)}
+{(previous || next) && (
+	<nav class="neighbors" aria-label="文章翻页">
+		{previous && (
+			<a href={`/blog/${previous.id}/`} rel="prev">
+				<span>← 上一篇</span>{previous.title}
+			</a>
+		)}
+		{next && (
+			<a href={`/blog/${next.id}/`} rel="next">
+				<span>下一篇 →</span>{next.title}
+			</a>
+		)}
+	</nav>
+)}
+
+<style>
+	.series {
+		margin-top: 3rem;
+		padding: 1.25rem 1.4rem;
+		border: 1px solid var(--line);
+		border-radius: 0.55rem;
+		background: var(--subtle);
+	}
+	h2 { font-size: 1.05rem; }
+	p { color: var(--muted); font-size: 0.9rem; margin-block: 0.25rem 0.65rem; }
+	ol { padding-inline-start: 1.4rem; margin: 0; font-size: 0.94rem; }
+	li + li { margin-top: 0.45rem; }
+	[aria-current] { font-weight: 600; color: var(--ink); }
+	.neighbors {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1rem;
+		margin-top: 1.5rem;
+	}
+	.neighbors a {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		border: 1px solid var(--line);
+		border-radius: 0.55rem;
+		padding: 0.95rem 1.05rem;
+		background: var(--surface);
+		color: var(--ink);
+		text-decoration: none;
+		font-weight: 600;
+		font-size: 0.95rem;
+	}
+	.neighbors a:hover { color: var(--accent); border-color: var(--accent); }
+	.neighbors span { color: var(--muted); font-size: 0.83rem; font-weight: 400; }
+	[rel='next'] { grid-column: 2; text-align: right; }
+	@media (max-width: 580px) {
+		.neighbors { grid-template-columns: 1fr; }
+		[rel='next'] { grid-column: 1; }
+	}
+</style>

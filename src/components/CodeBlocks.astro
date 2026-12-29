@@ -1,0 +1,167 @@
+---
+import Icon from './Icon.astro';
+---
+
+<template id="code-toolbar">
+	<div class="toolbar">
+		<span class="language"></span>
+		<button type="button" class="copy-btn" aria-label="复制代码">
+			<Icon name="copy" size={14} />
+			<span aria-live="polite">复制</span>
+		</button>
+	</div>
+</template>
+
+<template id="plain-copy">
+	<button type="button" class="plain-copy-btn" aria-label="复制文本">
+		<Icon name="copy" size={14} />
+		<span aria-live="polite">复制</span>
+	</button>
+</template>
+
+<script>
+	const LABELS: Record<string, string> = {
+		py: 'Python',
+		python: 'Python',
+		c: 'C',
+		cpp: 'C++',
+		'c++': 'C++',
+		cc: 'C++',
+		h: 'C/C++',
+		sh: 'Shell',
+		bash: 'Bash',
+		zsh: 'Zsh',
+		js: 'JavaScript',
+		ts: 'TypeScript',
+		jsx: 'JSX',
+		tsx: 'TSX',
+		json: 'JSON',
+		yaml: 'YAML',
+		yml: 'YAML',
+		toml: 'TOML',
+		html: 'HTML',
+		css: 'CSS',
+		sql: 'SQL',
+		rs: 'Rust',
+		rust: 'Rust',
+		go: 'Go',
+		cuda: 'CUDA',
+		cu: 'CUDA',
+		diff: 'Diff',
+	};
+
+	const codeTemplate = document.querySelector<HTMLTemplateElement>('#code-toolbar')!;
+	const plainTemplate = document.querySelector<HTMLTemplateElement>('#plain-copy')!;
+
+	function wireCopy(button: HTMLButtonElement, code: HTMLElement) {
+		const label = button.querySelector('span')!;
+		let timer: number;
+		button.addEventListener('click', async () => {
+			clearTimeout(timer);
+			try {
+				await navigator.clipboard.writeText(code.textContent ?? '');
+				label.textContent = '已复制';
+			} catch {
+				window.getSelection()?.selectAllChildren(code);
+				label.textContent = '已选中';
+			}
+			timer = window.setTimeout(() => { label.textContent = '复制'; }, 1800);
+		});
+	}
+
+	for (const pre of document.querySelectorAll<HTMLElement>('.prose pre.astro-code')) {
+		const code = pre.querySelector('code');
+		if (!code) continue;
+		const lang = (pre.dataset.language || 'plaintext').toLowerCase();
+		const isPlain = lang === 'plaintext' || lang === 'text' || lang === 'txt';
+
+		if (isPlain) {
+			const frame = document.createElement('div');
+			frame.className = 'plain-frame';
+			pre.before(frame);
+			frame.append(pre, plainTemplate.content.cloneNode(true));
+			wireCopy(frame.querySelector('button')!, code);
+		} else {
+			const frame = document.createElement('div');
+			frame.className = 'code-frame';
+			pre.before(frame);
+			frame.append(codeTemplate.content.cloneNode(true), pre);
+			frame.querySelector('.language')!.textContent = LABELS[lang] ?? lang;
+			wireCopy(frame.querySelector('button')!, code);
+		}
+	}
+</script>
+
+<style>
+	:global(.prose .code-frame) {
+		border: 1px solid var(--code-border);
+		border-radius: 0.45rem;
+		background: var(--code-surface);
+		overflow: hidden;
+		margin-block: 1.5rem;
+	}
+	:global(.prose .code-frame pre) {
+		margin: 0;
+		border: 0;
+		border-radius: 0;
+		padding: 0.95rem 1.25rem 1.05rem;
+	}
+	.toolbar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0.32rem 0.55rem 0.32rem 1.15rem;
+		border-bottom: 1px solid var(--code-border);
+		background: var(--code-surface);
+		color: var(--muted);
+		font-size: 0.77rem;
+	}
+	.language {
+		font: 500 0.76rem var(--mono);
+		color: var(--muted);
+		letter-spacing: 0.01em;
+	}
+	.copy-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.28rem 0.55rem;
+		border-radius: 0.3rem;
+		color: var(--muted);
+		font-size: 0.76rem;
+		transition: color 140ms, background 140ms;
+	}
+	.copy-btn:hover { color: var(--ink); background: var(--line); }
+
+	:global(.prose .plain-frame) {
+		position: relative;
+		margin-block: 1.5rem;
+	}
+	:global(.prose .plain-frame pre) {
+		margin: 0;
+	}
+	.plain-copy-btn {
+		position: absolute;
+		top: 0.55rem;
+		right: 0.6rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.24rem 0.5rem;
+		border: 1px solid var(--code-border);
+		border-radius: 0.3rem;
+		background: var(--background);
+		color: var(--muted);
+		font-size: 0.74rem;
+		opacity: 0;
+		transition: opacity 150ms, color 140ms, border-color 140ms;
+	}
+	:global(.prose .plain-frame:hover) .plain-copy-btn,
+	.plain-copy-btn:focus-visible {
+		opacity: 1;
+	}
+	.plain-copy-btn:hover {
+		color: var(--ink);
+		border-color: var(--line-strong);
+	}
+</style>

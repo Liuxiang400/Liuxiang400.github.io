@@ -1,0 +1,61 @@
+<script>
+	const sources = [...document.querySelectorAll<HTMLElement>('.prose pre > code.language-mermaid')];
+	if (sources.length) {
+		const diagrams = sources.map((source) => {
+			const pre = source.parentElement!;
+			const figure = document.createElement('figure');
+			figure.className = 'diagram';
+			figure.hidden = true;
+			pre.after(figure);
+			return { pre, figure, text: source.textContent ?? '' };
+		});
+
+		async function draw() {
+			const entry = '/vendor/mermaid/mermaid.esm.min.mjs';
+			const { default: mermaid }: typeof import('mermaid') = await import(/* @vite-ignore */ entry);
+			mermaid.initialize({
+				startOnLoad: false,
+				securityLevel: 'strict',
+				suppressErrorRendering: true,
+				theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default',
+			});
+			for (const { pre, figure, text } of diagrams) {
+				try {
+					figure.textContent = text;
+					figure.removeAttribute('data-processed');
+					figure.hidden = false;
+					await mermaid.run({ nodes: [figure] });
+					pre.hidden = true;
+				} catch {
+					// Malformed diagrams should remain readable as source code.
+					figure.hidden = true;
+					pre.hidden = false;
+				}
+			}
+		}
+
+		let queue = Promise.resolve();
+		function render() {
+			queue = queue.then(draw).catch(() => {
+				// If the module failed to load the original code is still on the page.
+			});
+		}
+		render();
+		new MutationObserver(render).observe(document.documentElement, {
+			attributes: true, attributeFilter: ['data-theme'],
+		});
+	}
+</script>
+
+<style>
+	:global(.prose .diagram) {
+		margin: 1.5rem 0;
+		padding: 1rem;
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: 0.75rem;
+		overflow-x: auto;
+		text-align: center;
+	}
+	:global(.prose .diagram svg) { vertical-align: middle; }
+</style>
