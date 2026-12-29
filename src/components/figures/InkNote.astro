@@ -1,0 +1,19 @@
+<span class="ink">
+	<slot />
+	<svg viewBox="0 0 160 9" preserveAspectRatio="none" aria-hidden="true">
+		<path d="M2 6 Q57 0 158 4 M101 5 Q126 3 150 6" fill="none" stroke="currentColor"
+			stroke-width="1.35" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+	</svg>
+</span>
+
+<style>
+	.ink {
+		position: relative;
+		white-space: nowrap;
+		display: inline-block;
+		color: var(--pen);
+		font: 1.0625rem/1.4 var(--hand);
+		transform: rotate(-2deg);
+	}
+	svg { display: block; position: absolute; width: 100%; height: 0.5rem; bottom: -0.35rem; }
+</style>

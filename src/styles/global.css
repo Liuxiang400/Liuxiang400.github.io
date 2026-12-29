@@ -17,6 +17,8 @@
 	--code-border: #e6e6e1;
 	--code-surface: #f8f8f6;
 	--shadow: 0 10px 30px rgb(15 23 42 / 7%), 0 1px 3px rgb(15 23 42 / 5%);
+	--hand: 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', 'Comic Sans MS', 'Kaiti SC', STKaiti,
+		KaiTi, 'BiauKai', 'FZKai-Z03', cursive;
 	--sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB',
 		'Noto Sans SC', 'Source Han Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
 	--mono: 'JetBrains Mono', 'SF Mono', 'SFMono-Regular', ui-monospace, Menlo, Monaco, Consolas,

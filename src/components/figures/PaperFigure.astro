@@ -1,0 +1,58 @@
+---
+interface Props {
+	number: number;
+	title: string;
+	description: string;
+	caption: string;
+	context?: string;
+}
+
+const { number, title, description, caption, context } = Astro.props;
+---
+
+<figure class="paper-figure">
+	<div class="heading">
+		<span class="number">图 {number}</span>
+		<strong>{title}</strong>
+		{context && <span class="context">{context}</span>}
+	</div>
+	<div class="plot" role="img" aria-label={description}>
+		<slot />
+	</div>
+	<figcaption>{caption}</figcaption>
+</figure>
+
+<style>
+	.paper-figure {
+		container-type: inline-size;
+		--rule: color-mix(in srgb, var(--muted) 80%, var(--ink));
+		--pen: color-mix(in srgb, var(--accent) 79%, var(--ink));
+		--wash: color-mix(in srgb, var(--accent-tint) 93%, var(--accent));
+		color: var(--ink);
+		font: 1.0625rem/1.45 var(--hand);
+		letter-spacing: 0;
+		font-variant-numeric: tabular-nums;
+	}
+	.heading {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.7rem;
+		margin-bottom: 1.25rem;
+	}
+	.heading strong { font-size: 1.1875rem; transform: rotate(-1deg); }
+	.number { color: var(--pen); font-weight: 600; }
+	.context { margin-left: auto; font-size: 0.9375rem; color: var(--rule); }
+	.plot { text-align: center; }
+	.paper-figure figcaption {
+		margin-top: 1rem;
+		padding-top: 0.65rem;
+		border-top: 1px solid var(--line);
+		font: 0.875rem/1.65 var(--sans);
+		color: var(--muted);
+	}
+	@container (max-width: 30rem) {
+		.context { flex-basis: 100%; }
+		.heading { margin-bottom: 1rem; }
+	}
+</style>

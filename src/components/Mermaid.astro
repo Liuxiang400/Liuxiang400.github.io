@@ -4,7 +4,7 @@
 		const diagrams = sources.map((source) => {
 			const pre = source.parentElement!;
 			const figure = document.createElement('figure');
-			figure.className = 'diagram';
+			figure.className = 'diagram breakout';
 			figure.hidden = true;
 			pre.after(figure);
 			return { pre, figure, text: source.textContent ?? '' };
@@ -13,11 +13,27 @@
 		async function draw() {
 			const entry = '/vendor/mermaid/mermaid.esm.min.mjs';
 			const { default: mermaid }: typeof import('mermaid') = await import(/* @vite-ignore */ entry);
+			const theme = getComputedStyle(document.documentElement);
+			const token = (name: string) => theme.getPropertyValue(name).trim();
 			mermaid.initialize({
 				startOnLoad: false,
 				securityLevel: 'strict',
 				suppressErrorRendering: true,
-				theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default',
+				look: 'handDrawn',
+				handDrawnSeed: 42,
+				theme: 'base',
+				fontFamily: token('--hand'),
+				themeVariables: {
+					darkMode: document.documentElement.dataset.theme === 'dark',
+					fontSize: '17px',
+					background: token('--background'),
+					primaryColor: token('--accent-tint'),
+					primaryBorderColor: token('--accent'),
+					primaryTextColor: token('--ink'),
+					lineColor: token('--muted'),
+					edgeLabelBackground: token('--background'),
+				},
+				flowchart: { curve: 'basis', useMaxWidth: false },
 			});
 			for (const { pre, figure, text } of diagrams) {
 				try {
@@ -49,11 +65,7 @@
 
 <style>
 	:global(.prose .diagram) {
-		margin: 1.5rem 0;
-		padding: 1rem;
-		background: var(--surface);
-		border: 1px solid var(--line);
-		border-radius: 0.75rem;
+		padding-block: 0.5rem;
 		overflow-x: auto;
 		text-align: center;
 	}
