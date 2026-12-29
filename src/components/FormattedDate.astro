@@ -4,14 +4,7 @@ interface Props {
 }
 
 const { date } = Astro.props;
+const value = date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
 ---
 
-<time datetime={date.toISOString()}>
-	{
-		date.toLocaleDateString('en-us', {
-			year: 'numeric',
-			month: 'short',
-			day: 'numeric',
-		})
-	}
-</time>
+<time datetime={value}>{value}</time>

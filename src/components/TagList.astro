@@ -1,0 +1,35 @@
+---
+import { tagURL } from '../lib/tags';
+
+interface Props {
+	tags: string[];
+}
+const { tags } = Astro.props;
+---
+
+{tags.length > 0 && (
+	<div class="tags">
+		{tags.map((tag) => <a href={tagURL(tag)} rel="tag"><span>#</span>{tag}</a>)}
+	</div>
+)}
+
+<style>
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+	}
+	a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.12rem;
+		padding: 0.12rem 0.5rem;
+		border-radius: 0.3rem;
+		color: var(--muted);
+		background: var(--subtle);
+		font-size: 0.79rem;
+		text-decoration: none;
+	}
+	span { opacity: 0.65; }
+	a:hover { color: var(--accent); background: var(--accent-tint); }
+</style>

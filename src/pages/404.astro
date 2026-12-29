@@ -1,0 +1,33 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+---
+
+<SiteLayout title="404 · 页面未找到" description="找不到这个页面，试试搜索文章或返回首页。" noindex>
+	<section class="not-found">
+		<p class="code">404</p>
+		<h1>这个页面走丢了</h1>
+		<p>链接可能已失效，你可以返回首页或使用上方搜索框查找文章。</p>
+		<div class="links">
+			<a class="home-link" href="/">返回首页</a>
+			<a class="text-link" href="/blog/">浏览全部文章 →</a>
+		</div>
+	</section>
+</SiteLayout>
+
+<style>
+	.not-found { text-align: center; padding-block: 6vh; }
+	.code { color: var(--muted); font: 700 clamp(4rem, 11vw, 6.5rem)/1 var(--mono); }
+	h1 { margin-block: 1rem 0.65rem; }
+	.not-found > p:not(.code) { color: var(--muted); }
+	.links { display: flex; gap: 1.5rem; justify-content: center; align-items: center; margin-top: 2rem; }
+	.home-link {
+		padding: 0.45rem 1rem;
+		border: 1px solid var(--line);
+		border-radius: 0.45rem;
+		background: var(--subtle);
+		color: var(--ink);
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.home-link:hover { border-color: var(--accent); color: var(--accent); }
+</style>

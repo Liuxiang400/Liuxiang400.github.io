@@ -1,0 +1,33 @@
+---
+import PostList from '../../components/PostList.astro';
+import TagFilter from '../../components/TagFilter.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { getPublishedPosts, type Post } from '../../lib/posts';
+import { groupByTag, tagSlug } from '../../lib/tags';
+
+export async function getStaticPaths() {
+	const posts = await getPublishedPosts();
+	return groupByTag(posts).map((group) => ({
+		params: { tag: tagSlug(group.name) },
+		props: { allPosts: posts, tag: group.name, posts: group.posts },
+	}));
+}
+
+interface Props {
+	allPosts: Post[];
+	tag: string;
+	posts: Post[];
+}
+const { allPosts, tag, posts } = Astro.props;
+---
+
+<SiteLayout title={`标签 · ${tag}`} description={`浏览 Bendix 写的 ${posts.length} 篇关于 ${tag} 的技术文章。`}>
+	<div class="narrow">
+		<div class="page-heading">
+			<h1>#{tag}</h1>
+			<span>共 {posts.length} 篇</span>
+		</div>
+		<TagFilter posts={allPosts} active={tag} />
+		<PostList posts={posts} />
+	</div>
+</SiteLayout>

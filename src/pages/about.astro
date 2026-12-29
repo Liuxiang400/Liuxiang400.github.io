@@ -1,63 +1,43 @@
 ---
-import AboutHeroImage from '../assets/blog-placeholder-about.jpg';
-import Layout from '../layouts/BlogPost.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { GITHUB_URL } from '../consts';
+import { getPublishedPosts } from '../lib/posts';
+import { tagURL } from '../lib/tags';
+
+const tags = new Set((await getPublishedPosts()).flatMap(({ data }) => data.tags));
 ---
 
-<Layout
-	title="About Me"
-	description="Lorem ipsum dolor sit amet"
-	pubDate={new Date('August 08 2021')}
-	heroImage={AboutHeroImage}
->
-	<p>
-		Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut
-		labore et dolore magna aliqua. Vitae ultricies leo integer malesuada nunc vel risus commodo
-		viverra. Adipiscing enim eu turpis egestas pretium. Euismod elementum nisi quis eleifend quam
-		adipiscing. In hac habitasse platea dictumst vestibulum. Sagittis purus sit amet volutpat. Netus
-		et malesuada fames ac turpis egestas. Eget magna fermentum iaculis eu non diam phasellus
-		vestibulum lorem. Varius sit amet mattis vulputate enim. Habitasse platea dictumst quisque
-		sagittis. Integer quis auctor elit sed vulputate mi. Dictumst quisque sagittis purus sit amet.
-	</p>
+<SiteLayout title="关于我" description="我是 Bendix（Liuxiang400）。我关注互联网开发、计算机系统、LLM 推理引擎与 Kernel 生成。">
+	<article class="prose">
+		<p class="prompt"><span>$</span> whoami</p>
+		<h1>我是 Bendix。</h1>
+		<p>
+			在 GitHub 上，我叫 <a href={GITHUB_URL}>Liuxiang400</a>。
+			做互联网开发时，我喜欢顺着一次请求往下追。它经过了哪些进程？
+			数据在哪里排队？CPU 和 GPU 又在等谁？
+		</p>
+		<h2>最近在读什么</h2>
+		<p>
+			读 {tags.has('CSAPP') ? <a href={tagURL('CSAPP')}>CSAPP</a> : 'CSAPP'} 时，我会把书上的公式改写成几行 C，
+			拿边界值跑一遍。一个整数换了符号，内存里的比特没变，结果为什么变了？
+		</p>
+		<p>
+			读 LLM 推理引擎时，我从 {tags.has('SGLang') ? <a href={tagURL('SGLang')}>Mini SGLang</a> : 'Mini SGLang'} 入手，
+			跟着一条请求走过分词、调度和解码，看看请求怎样组成一个 batch，
+			以及上一批的结果处理如何与下一批的计算重叠。
+		</p>
+		<p>
+			我也在探索 Kernel 生成，关心生成的算子能否算对、访存开销有多大，
+			以及这些差异最终会怎样影响推理速度。
+		</p>
+		<h2>交流与勘误</h2>
+		<p>如果你读到了不同的实现，或发现笔记里有疏漏，欢迎在 GitHub 上和我讨论：<a href={GITHUB_URL}>github.com/Liuxiang400</a>。</p>
+	</article>
+</SiteLayout>
 
-	<p>
-		Morbi tristique senectus et netus. Id semper risus in hendrerit gravida rutrum quisque non
-		tellus. Habitasse platea dictumst quisque sagittis purus sit amet. Tellus molestie nunc non
-		blandit massa. Cursus vitae congue mauris rhoncus. Accumsan tortor posuere ac ut. Fringilla urna
-		porttitor rhoncus dolor. Elit ullamcorper dignissim cras tincidunt lobortis. In cursus turpis
-		massa tincidunt dui ut ornare lectus. Integer feugiat scelerisque varius morbi enim nunc.
-		Bibendum neque egestas congue quisque egestas diam. Cras ornare arcu dui vivamus arcu felis
-		bibendum. Dignissim suspendisse in est ante in nibh mauris. Sed tempus urna et pharetra pharetra
-		massa massa ultricies mi.
-	</p>
-
-	<p>
-		Mollis nunc sed id semper risus in. Convallis a cras semper auctor neque. Diam sit amet nisl
-		suscipit. Lacus viverra vitae congue eu consequat ac felis donec. Egestas integer eget aliquet
-		nibh praesent tristique magna sit amet. Eget magna fermentum iaculis eu non diam. In vitae
-		turpis massa sed elementum. Tristique et egestas quis ipsum suspendisse ultrices. Eget lorem
-		dolor sed viverra ipsum. Vel turpis nunc eget lorem dolor sed viverra. Posuere ac ut consequat
-		semper viverra nam. Laoreet suspendisse interdum consectetur libero id faucibus. Diam phasellus
-		vestibulum lorem sed risus ultricies tristique. Rhoncus dolor purus non enim praesent elementum
-		facilisis. Ultrices tincidunt arcu non sodales neque. Tempus egestas sed sed risus pretium quam
-		vulputate. Viverra suspendisse potenti nullam ac tortor vitae purus faucibus ornare. Fringilla
-		urna porttitor rhoncus dolor purus non. Amet dictum sit amet justo donec enim.
-	</p>
-
-	<p>
-		Mattis ullamcorper velit sed ullamcorper morbi tincidunt. Tortor posuere ac ut consequat semper
-		viverra. Tellus mauris a diam maecenas sed enim ut sem viverra. Venenatis urna cursus eget nunc
-		scelerisque viverra mauris in. Arcu ac tortor dignissim convallis aenean et tortor at. Curabitur
-		gravida arcu ac tortor dignissim convallis aenean et tortor. Egestas tellus rutrum tellus
-		pellentesque eu. Fusce ut placerat orci nulla pellentesque dignissim enim sit amet. Ut enim
-		blandit volutpat maecenas volutpat blandit aliquam etiam. Id donec ultrices tincidunt arcu. Id
-		cursus metus aliquam eleifend mi.
-	</p>
-
-	<p>
-		Tempus quam pellentesque nec nam aliquam sem. Risus at ultrices mi tempus imperdiet. Id porta
-		nibh venenatis cras sed felis eget velit. Ipsum a arcu cursus vitae. Facilisis magna etiam
-		tempor orci eu lobortis elementum. Tincidunt dui ut ornare lectus sit. Quisque non tellus orci
-		ac. Blandit libero volutpat sed cras. Nec tincidunt praesent semper feugiat nibh sed pulvinar
-		proin gravida. Egestas integer eget aliquet nibh praesent tristique magna.
-	</p>
-</Layout>
+<style>
+	article { max-width: 44rem; margin-inline: auto; }
+	.prompt { font: 0.92rem var(--mono); color: var(--muted); margin-bottom: 0.5rem; }
+	.prompt span { color: var(--accent); }
+	h1 { margin-bottom: 0.75em; }
+</style>

@@ -1,0 +1,47 @@
+---
+import { groupByTag, tagURL } from '../lib/tags';
+import type { Post } from '../lib/posts';
+
+interface Props {
+	posts: Post[];
+	active?: string;
+}
+const { posts, active } = Astro.props;
+const groups = groupByTag(posts);
+---
+
+<nav class="filter" aria-label="按标签筛选">
+	<a href="/tags/" aria-current={!active ? 'page' : undefined}>全部 <span>{posts.length}</span></a>
+	{groups.map((group) => (
+		<a href={tagURL(group.name)} aria-current={active === group.name ? 'page' : undefined}>
+			{group.name} <span>{group.posts.length}</span>
+		</a>
+	))}
+</nav>
+
+<style>
+	.filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.65rem;
+		margin-bottom: 2rem;
+	}
+	a {
+		display: inline-flex;
+		gap: 0.55rem;
+		align-items: center;
+		border-radius: 0.55rem;
+		border: 1px solid var(--line);
+		padding: 0.45rem 0.85rem;
+		color: var(--text);
+		background: var(--surface);
+		text-decoration: none;
+		font-size: 0.92rem;
+	}
+	span { font-size: 0.8rem; }
+	a:hover, a[aria-current] {
+		background: var(--accent-tint);
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+</style>

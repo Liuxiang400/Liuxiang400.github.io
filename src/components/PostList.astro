@@ -1,0 +1,114 @@
+---
+import type { Post } from '../lib/posts';
+import FormattedDate from './FormattedDate.astro';
+import TagList from './TagList.astro';
+
+interface Props {
+	posts: Post[];
+	heading?: 'h2' | 'h3';
+}
+const { posts, heading: Heading = 'h2' } = Astro.props;
+---
+
+<div class="post-feed">
+	{posts.length === 0 && <p class="empty">暂时还没有已发布的文章。</p>}
+	{posts.map(({ id, data }) => (
+		<article class="post-item">
+			<Heading class="post-title">
+				<a href={`/blog/${id}/`}>{data.title}</a>
+			</Heading>
+			<div class="post-meta">
+				<FormattedDate date={data.pubDate} />
+				{data.series && (
+					<>
+						<span class="sep" aria-hidden="true">·</span>
+						<span class="series">{data.series}</span>
+					</>
+				)}
+				{data.updatedDate && (
+					<>
+						<span class="sep" aria-hidden="true">·</span>
+						<span>更新于 <FormattedDate date={data.updatedDate} /></span>
+					</>
+				)}
+			</div>
+			<p class="excerpt">{data.description}</p>
+			<div class="post-footer">
+				<a class="read-more" href={`/blog/${id}/`}>阅读全文 →</a>
+				<TagList tags={data.tags} />
+			</div>
+		</article>
+	))}
+</div>
+
+<style>
+	.post-feed {
+		display: flex;
+		flex-direction: column;
+	}
+	.empty {
+		color: var(--muted);
+		padding-block: 2rem;
+	}
+	.post-item {
+		padding-block: 1.75rem;
+		border-bottom: 1px dashed var(--line);
+	}
+	.post-item:first-child {
+		padding-top: 0.25rem;
+	}
+	.post-item:last-child {
+		border-bottom: 0;
+		padding-bottom: 0;
+	}
+	.post-title {
+		font-size: clamp(1.28rem, 2.5vw, 1.48rem);
+		font-weight: 650;
+		line-height: 1.38;
+		letter-spacing: -0.015em;
+		margin: 0;
+	}
+	.post-title a {
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.post-title a:hover {
+		color: var(--accent);
+	}
+	.post-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.45rem;
+		margin-top: 0.45rem;
+		color: var(--muted);
+		font-size: 0.86rem;
+		font-variant-numeric: tabular-nums;
+	}
+	.sep {
+		opacity: 0.55;
+	}
+	.excerpt {
+		margin-top: 0.8rem;
+		color: var(--text);
+		font-size: 0.98rem;
+		line-height: 1.8;
+		letter-spacing: 0.01em;
+	}
+	.post-footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem 1rem;
+		margin-top: 0.95rem;
+	}
+	.read-more {
+		font-size: 0.9rem;
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.read-more:hover {
+		text-decoration: underline;
+	}
+</style>
