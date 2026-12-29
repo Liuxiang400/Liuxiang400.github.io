@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { parse } from 'parse5';
 
 const read = (file) => readFileSync(join('dist', file), 'utf8');
-const files = new Set(readdirSync('dist', { recursive: true }));
+// Match URL paths and route patterns on both Windows and POSIX.
+const files = new Set(readdirSync('dist', { recursive: true }).map((file) => file.split(sep).join('/')));
 const pages = new Map();
 const posts = new Set();
 const references = [];
