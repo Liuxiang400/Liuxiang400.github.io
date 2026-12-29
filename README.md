@@ -57,6 +57,8 @@ flowchart LR
     A[请求] --> B[分词] --> C[调度] --> D[推理]
 ```
 
+需要精确对齐时间刻度、展示数据结构或添加手绘批注时，在 MDX 中使用 [论文风插图模板](src/components/figures/)。[插图修改计划](docs/figure-plan.md) 包含可直接复制的示例、两篇 Mini SGLang 笔记的迁移步骤与验收清单。
+
 ## 配置
 
 - 在 `src/consts.ts` 中维护站点信息和 GitHub 链接。站点根地址位于 `astro.config.mjs`。
