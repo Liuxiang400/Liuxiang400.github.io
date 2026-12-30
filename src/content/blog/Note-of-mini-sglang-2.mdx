@@ -11,7 +11,7 @@ import OverlapSchedulerDemo from '../../components/interactive/OverlapSchedulerD
 
 ## 简单回顾一下 server/
 
-args 负责参数解析，包括 model、dtype、tp-size(几张卡并行)、max-running-req、max-seq-len-override(?)、memory-ratio(供 KV cache 的 GPU memory 比例)、dummy_weight(?)、disable_pynccl(nccl 是多卡并行的信息沟通通道)等一堆参数,launch 负责启动进程（tokenizer、detokenizer）, api_server 负责前端信息管理以及提供 openai 兼容的接口（支持 online 推理）。
+args 负责参数解析，包括 model、dtype、tp-size(几张卡并行)、max-running-req、max-seq-len-override、memory-ratio(供 KV cache 的 GPU memory 比例)、dummy_weight、disable_pynccl(nccl 是多卡并行的信息沟通通道)等一堆参数,launch 负责启动进程（tokenizer、detokenizer）, api_server 负责前端信息管理以及提供 openai 兼容的接口（支持 online 推理）。
 
 ## core.py
 

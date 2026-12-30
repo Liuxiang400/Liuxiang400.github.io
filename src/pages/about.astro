@@ -1,34 +1,15 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { GITHUB_URL } from '../consts';
-import { getPublishedPosts } from '../lib/posts';
-import { tagURL } from '../lib/tags';
-
-const tags = new Set((await getPublishedPosts()).flatMap(({ data }) => data.tags));
 ---
 
-<SiteLayout title="关于我" description="我是 Liuxiang（Liuxiang400）。我关注互联网开发、计算机系统、LLM 推理引擎与 Kernel 生成。">
+<SiteLayout title="关于我" description="我是 Liuxiang（Liuxiang400），一名上海交通大学在读本科生，在这里分享阅读笔记与技术探索经历。">
 	<article class="prose">
 		<p class="prompt"><span>$</span> whoami</p>
-		<h1>我是 Liuxiang。</h1>
+		<h1>我是 Liuxiang，一名上海交通大学在读本科生。</h1>
 		<p>
 			在 GitHub 上，我叫 <a href={GITHUB_URL}>Liuxiang400</a>。
-			做互联网开发时，我喜欢顺着一次请求往下追。它经过了哪些进程？
-			数据在哪里排队？CPU 和 GPU 又在等谁？
-		</p>
-		<h2>最近在读什么</h2>
-		<p>
-			读 {tags.has('CSAPP') ? <a href={tagURL('CSAPP')}>CSAPP</a> : 'CSAPP'} 时，我会把书上的公式改写成几行 C，
-			拿边界值跑一遍。一个整数换了符号，内存里的比特没变，结果为什么变了？
-		</p>
-		<p>
-			读 LLM 推理引擎时，我从 {tags.has('SGLang') ? <a href={tagURL('SGLang')}>Mini SGLang</a> : 'Mini SGLang'} 入手，
-			跟着一条请求走过分词、调度和解码，看看请求怎样组成一个 batch，
-			以及上一批的结果处理如何与下一批的计算重叠。
-		</p>
-		<p>
-			我也在探索 Kernel 生成，关心生成的算子能否算对、访存开销有多大，
-			以及这些差异最终会怎样影响推理速度。
+			在我的个人博客上，我会分享自己的阅读笔记与探索经历。
 		</p>
 		<h2>交流与勘误</h2>
 		<p>如果你读到了不同的实现，或发现笔记里有疏漏，欢迎在 GitHub 上和我讨论：<a href={GITHUB_URL}>github.com/Liuxiang400</a>。</p>

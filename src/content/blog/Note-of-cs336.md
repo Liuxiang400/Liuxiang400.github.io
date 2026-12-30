@@ -81,3 +81,7 @@ Earlier work such as Kaplan et al. suggested scaling model size relatively aggre
 Scaling Laws therefore provide an empirical bridge between **model architecture, dataset size, and computational resources**.
 
 They are particularly useful before launching expensive large-scale training runs, because they can help estimate which model and data configurations are likely to make the most efficient use of a given compute budget.
+
+## After Completing the Course
+
+After completing the course, I now have a comprehensive understanding of the LLM field and can further explore areas that interest me, such as interpretability.

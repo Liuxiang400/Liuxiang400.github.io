@@ -8,9 +8,6 @@ pubDate: '2026-04-10'
 
 import RequestPipelineDemo from '../../components/interactive/RequestPipelineDemo.astro';
 
-> **写在前面**：笔者将尝试阅读 mini sglang 代码，理解推理服务的设计，同时记录下个人的理解。
-> 使用 AI 对本文进行润色
-
 ## 阅读指南
 
 根据 GPT 老师给我们的开源代码阅读指南：
@@ -23,7 +20,7 @@ import RequestPipelineDemo from '../../components/interactive/RequestPipelineDem
 6. **深入一个点**（1–2 小时）
 
 
-补充：ZMQ 就是一个轻量级的消息队列库，来帮助各组件的通信。
+补充：ZMQ 就是一个轻量级的消息队列库，来帮助各组件的通信。可以联想到类似后端服务中的 kafka 这种消息中间件。
 
 ## README 分析
 
@@ -42,7 +39,7 @@ README 中主要介绍了 mini sglang 的核心特性，这些特性也是我们
 
 ### 架构文档
 
-惊喜的是，项目提供了详细的架构文档：
+mini-sglang 项目提供了详细的架构文档：
 - `docs/feature.md`：详细特性说明
 - `docs/structure.md`：代码结构分析
 
@@ -310,11 +307,3 @@ Frontend API Server:
   ↓ (HTTP SSE) 流式响应
 Client
 ```
-
----
-
-**下一步计划**：
-- [ ] 深入 Scheduler 调度机制
-- [ ] 分析 Radix Cache 实现
-- [ ] 研究 Tensor Parallelism 实现
-- [ ] 探索 Tokenizer/Detokenizer 工作流程
